@@ -160,6 +160,40 @@ public final class VoiceEngine: @unchecked Sendable {
         SFSpeechRecognizer.authorizationStatus() == .authorized
     }
 
+    public static func hasVoiceUsageDescriptions() -> Bool {
+        let info = Bundle.main.infoDictionary
+        return info?["NSMicrophoneUsageDescription"] != nil
+            && info?["NSSpeechRecognitionUsageDescription"] != nil
+    }
+
+    public static func requestVoicePermissions() async -> (mic: String, speech: String, error: String?) {
+        guard hasVoiceUsageDescriptions() else {
+            return (
+                microphonePermissionStatus(),
+                speechPermissionStatus(),
+                "Info.plist usage descriptions missing. Run via host/.build/OpenDiveHost.app/Contents/MacOS/opendive-host --request-voice-permissions."
+            )
+        }
+
+        if AVCaptureDevice.authorizationStatus(for: .audio) == .notDetermined {
+            _ = await withCheckedContinuation { continuation in
+                AVCaptureDevice.requestAccess(for: .audio) { granted in
+                    continuation.resume(returning: granted)
+                }
+            }
+        }
+
+        if SFSpeechRecognizer.authorizationStatus() == .notDetermined {
+            _ = await withCheckedContinuation { continuation in
+                SFSpeechRecognizer.requestAuthorization { status in
+                    continuation.resume(returning: status)
+                }
+            }
+        }
+
+        return (microphonePermissionStatus(), speechPermissionStatus(), nil)
+    }
+
     // MARK: - Public API
 
     public func currentBargeInState() -> String {

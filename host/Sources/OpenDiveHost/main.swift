@@ -85,6 +85,7 @@ func printUsage() {
       opendive-host --serve [--socket /tmp/opendive.sock]
       opendive-host --stdio
       opendive-host --permissions
+      opendive-host --request-voice-permissions
       opendive-host --bench
       opendive-host --help
     """
@@ -446,6 +447,27 @@ if args.contains("--bench") {
         _ = dispatcher.voiceEngine.stop()
         await dispatcher.screenCapture.stopStream()
         exit(0)
+    }
+    RunLoop.main.run()
+} else if args.contains("--request-voice-permissions") {
+    Task {
+        let result = await VoiceEngine.requestVoicePermissions()
+        struct VoicePermPromptResult: Encodable {
+            let microphone: String
+            let speechRecognition: String
+            let onDeviceRecognition: Bool
+            let error: String?
+        }
+        let voice = VoiceEngine()
+        printJSON(
+            VoicePermPromptResult(
+                microphone: result.mic,
+                speechRecognition: result.speech,
+                onDeviceRecognition: voice.status().onDeviceRecognition,
+                error: result.error
+            )
+        )
+        exit(result.error == nil ? 0 : 1)
     }
     RunLoop.main.run()
 } else if args.contains("--serve") {
