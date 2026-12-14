@@ -17,3 +17,4 @@ To add a decision, write `decisions/YYYY-MM-DD-<area>-<short-kebab-slug>.md` wit
 - **[PRODUCT]** [Focus first real-world wedge on Blender scene cleanup with verified object-ID adapter](decisions/2026-12-14-product-blender-scene-cleanup-wedge.md)
 - **[MOAT]** [Rank frontier bets: temporal target ranker, speculative preview, outcome verifier, bounded MLX KV](decisions/2026-12-14-moat-frontier-bet-order.md)
 - **[SAFETY]** [Keep live input off by default (preview-only) until Swift-authoritative command contract ships](decisions/2026-12-14-safety-preview-only-default-until-swift-authority.md)
+- **[MODELS]** [Select Qwen3-VL-4B-Instruct-4bit (norm1000 + dirty-rect crops) as default local VLM on 16 GB Apple Silicon](decisions/2026-12-14-models-select-qwen3-vl-4b-default-local-vlm.md)

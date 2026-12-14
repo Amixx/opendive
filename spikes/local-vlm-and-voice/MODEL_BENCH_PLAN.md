@@ -9,22 +9,22 @@
 
 ---
 
-## 1. Selected Top 5 Local Open-Weight VLMs (Verified Late 2026)
+## 1. Selected Top 5 Local Open-Weight VLMs (Verified Late 2026 — 3 Distinct Families)
 
-Every HuggingFace repository below was verified directly against the HuggingFace Hub API (`?blobs=true`) for exact download sizes and file existence. The 5 models span **speed**, **GUI-grounding specialization**, and **16 GB unified-memory fit**:
+Every HuggingFace repository below was verified directly against the HuggingFace Hub API (`?blobs=true`) for exact download sizes and file existence. The 5 models span **3 distinct families** (Google Gemma 4, Alibaba Qwen3-VL / Qwen3.5, ByteDance UI-TARS), **GUI-grounding specialization**, and **16 GB unified-memory fit**:
 
 | # | Key | Verified Model ID (`mlx-vlm`) | Ollama Tag | Exact Download | Est. Resident RAM (16 GB M1 Pro) | Published ScreenSpot-Pro / OSWorld | Primary Backend | Role in Benchmark |
 | :-: | :--- | :--- | :--- | :---: | :---: | :---: | :---: | :--- |
-| 1 | `qwen3-vl-2b` | `mlx-community/Qwen3-VL-2B-Instruct-4bit` | `qwen3-vl:2b` | **1.80 GB** | ~2.2–2.6 GB | ~32.2% ScreenSpot-Pro (raw) | `mlx-vlm` / `ollama` | **Ultra-fast / lowest-RAM baseline** (zero swap even under heavy browser+IDE load) |
+| 1 | `gemma-4-e4b` | `mlx-community/gemma-4-e4b-it-4bit` | `gemma4:e4b` | **5.18 GB** | ~5.4–6.2 GB | Google Gemma 4 multimodal (E4B) | `mlx-vlm` / `ollama` | **Google Gemma 4 challenger** (cross-family multimodal baseline) |
 | 2 | `qwen3-vl-4b` | `mlx-community/Qwen3-VL-4B-Instruct-4bit` | `qwen3-vl:4b` | **3.11 GB** | ~3.4–4.0 GB | **~49.2%–60.5%** ScreenSpot-Pro | `mlx-vlm` / `ollama` | **Recommended 16 GB daily-driver default** (best accuracy-per-GB & speed sweet spot) |
-| 3 | `qwen3.5-4b` | `mlx-community/Qwen3.5-4B-MLX-4bit` | `qwen3.5:4b` | **3.06 GB** | ~3.3–3.9 GB | Native multimodal 4B edge tier | `mlx-vlm` | **Next-gen unified 4B challenger** (tests whether unified Qwen3.5-4B beats Qwen3-VL-4B on macOS GUI grounding) |
+| 3 | `qwen3.5-4b` | `mlx-community/Qwen3.5-4B-MLX-4bit` | `qwen3.5:4b` | **3.06 GB** | ~3.3–3.9 GB | Native multimodal 4B edge tier | `mlx-vlm` / `ollama` | **Next-gen unified 4B challenger** (tests whether unified Qwen3.5-4B beats Qwen3-VL-4B on macOS GUI grounding) |
 | 4 | `ui-tars-1.5-7b` | `mlx-community/UI-TARS-1.5-7B-4bit` | *(MLX only)* | **4.89 GB** | ~5.4–6.2 GB | **49.6%** ScreenSpot-Pro / **27.5%** OSWorld (100-step) | `mlx-vlm` | **Dedicated GUI-agent specialist** (ByteDance Seed end-to-end GUI grounding model) |
 | 5 | `qwen3-vl-8b` | `mlx-community/Qwen3-VL-8B-Instruct-4bit` | `qwen3-vl:8b` | **5.78 GB** | ~6.0–6.8 GB | **~54.6%–65.2%** ScreenSpot-Pro | `mlx-vlm` / `ollama` | **Accuracy ceiling / 16 GB swap stress-test** (verifies whether extra accuracy justifies swap/latency cost) |
 
 ### Disk & Download Summary
-- **Total download if all 5 models are kept cached:** **18.64 GB**
+- **Total download if all 5 models are kept cached:** **22.02 GB**
 - **Peak disk usage with `--cleanup-after`:** **5.78 GB** (each model's HuggingFace cache folder is deleted immediately after its 10-case full + crop run finishes)
-- **Fast 2-model subset (`qwen3-vl-2b` + `qwen3-vl-4b`):** **4.91 GB** total
+- **Fast 2-model subset (`qwen3-vl-4b` + `qwen3.5-4b`):** **6.17 GB** total
 
 ---
 

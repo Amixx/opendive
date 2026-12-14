@@ -83,16 +83,16 @@ class ModelSpec:
 
 
 MODEL_REGISTRY: dict[str, ModelSpec] = {
-    "qwen3-vl-2b": ModelSpec(
-        key="qwen3-vl-2b",
-        display_name="Qwen3-VL-2B (4-bit)",
-        hf_repo="mlx-community/Qwen3-VL-2B-Instruct-4bit",
-        ollama_tag="qwen3-vl:2b",
-        download_gb=1.80,
-        est_ram_gb="2.2-2.6",
-        screenspot_pro="~32.2%",
-        coord_mode="auto",
-        role="Ultra-fast / lowest RAM baseline",
+    "gemma-4-e4b": ModelSpec(
+        key="gemma-4-e4b",
+        display_name="Gemma-4-E4B (4-bit)",
+        hf_repo="mlx-community/gemma-4-e4b-it-4bit",
+        ollama_tag="gemma4:e4b",
+        download_gb=5.18,
+        est_ram_gb="5.4-6.2",
+        screenspot_pro="Google Gemma 4 E4B",
+        coord_mode="norm1000",
+        role="Google Gemma 4 multimodal challenger",
     ),
     "qwen3-vl-4b": ModelSpec(
         key="qwen3-vl-4b",
@@ -102,7 +102,7 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         download_gb=3.11,
         est_ram_gb="3.4-4.0",
         screenspot_pro="~49.2-60.5%",
-        coord_mode="auto",
+        coord_mode="norm1000",
         role="Recommended 16 GB default",
     ),
     "qwen3.5-4b": ModelSpec(
@@ -113,7 +113,7 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         download_gb=3.06,
         est_ram_gb="3.3-3.9",
         screenspot_pro="Native MM 4B",
-        coord_mode="auto",
+        coord_mode="norm1000",
         role="Next-gen unified multimodal 4B",
     ),
     "ui-tars-1.5-7b": ModelSpec(
@@ -124,7 +124,7 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         download_gb=4.89,
         est_ram_gb="5.4-6.2",
         screenspot_pro="49.6% (OSWorld 27.5%)",
-        coord_mode="auto",
+        coord_mode="pixels",
         role="Dedicated GUI-agent specialist",
     ),
     "qwen3-vl-8b": ModelSpec(
@@ -135,7 +135,7 @@ MODEL_REGISTRY: dict[str, ModelSpec] = {
         download_gb=5.78,
         est_ram_gb="6.0-6.8",
         screenspot_pro="~54.6-65.2%",
-        coord_mode="auto",
+        coord_mode="norm1000",
         role="Accuracy ceiling / 16 GB swap test",
     ),
 }
@@ -243,21 +243,41 @@ def parse_predicted_point(
 ) -> tuple[float, float] | None:
     """
     Parse (x, y) or [x1, y1, x2, y2] from JSON, UI-TARS action syntax, or raw tuples.
+    Strips any <think>...</think> or <|thought|>...<|thought|> reasoning blocks first.
     """
+    text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    text = re.sub(r"<\|thought\|>.*?<\|thought\|>", "", text, flags=re.DOTALL | re.IGNORECASE)
+    text = text.strip()
     # 1. JSON object
     for m in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
+        blob = m.group(0)
         try:
-            obj = json.loads(m.group(0))
+            obj = json.loads(blob)
             if "x" in obj and "y" in obj:
+                if isinstance(obj["x"], str) and "," in obj["x"]:
+                    parts = [p.strip() for p in obj["x"].split(",")]
+                    return _normalize_point(float(parts[0]), float(parts[1]), img_w, img_h, coord_mode)
                 return _normalize_point(float(obj["x"]), float(obj["y"]), img_w, img_h, coord_mode)
-            for k in ("point", "center", "click"):
+            for k in ("point", "point_2d", "center", "click"):
                 if k in obj and isinstance(obj[k], list) and len(obj[k]) == 2:
                     return _normalize_point(float(obj[k][0]), float(obj[k][1]), img_w, img_h, coord_mode)
             for k in ("bbox", "bbox_2d", "box"):
                 if k in obj and isinstance(obj[k], list) and len(obj[k]) == 4:
                     x1, y1, x2, y2 = [float(v) for v in obj[k]]
                     return _normalize_point((x1 + x2) / 2.0, (y1 + y2) / 2.0, img_w, img_h, coord_mode)
+            # Single string value containing "x, y" (e.g. UI-TARS '{"x": "1224,28"}' or '{"v": "466, 299"}')
+            for val in obj.values():
+                if isinstance(val, str):
+                    m_pair = re.match(r"^\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*$", val)
+                    if m_pair:
+                        return _normalize_point(float(m_pair.group(1)), float(m_pair.group(2)), img_w, img_h, coord_mode)
         except Exception:
+            # Malformed JSON missing "y" key (e.g. Qwen3-VL-4B '{"x": 888, 32}')
+            m_xy_short = re.search(r'"x"\s*:\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\}', blob)
+            if m_xy_short:
+                return _normalize_point(
+                    float(m_xy_short.group(1)), float(m_xy_short.group(2)), img_w, img_h, coord_mode
+                )
             continue
 
     # 2. UI-TARS style: click(start_box='(123,456)') or point=(123, 456)
@@ -531,13 +551,19 @@ def start_mlx_server(port: int) -> subprocess.Popen[str]:
 
 
 def cleanup_model_cache(spec: ModelSpec, backend: str) -> str:
-    """Purge cached weights after benchmarking a model so disk stays clean."""
-    if backend == "mlx":
-        cache_dir = Path.home() / ".cache" / "huggingface" / "hub" / f"models--{spec.hf_repo.replace('/', '--')}"
+    """Purge cached weights (including huggingface-hub 2.x shared blobs) after benchmarking."""
+    if backend in ("mlx", "mlx-direct"):
+        hub_dir = Path.home() / ".cache" / "huggingface" / "hub"
+        cache_dir = hub_dir / f"models--{spec.hf_repo.replace('/', '--')}"
+        removed = []
         if cache_dir.exists():
             shutil.rmtree(cache_dir, ignore_errors=True)
-            return f"removed {cache_dir}"
-        return f"not cached ({cache_dir})"
+            removed.append(str(cache_dir))
+        blobs_dir = hub_dir / "blobs"
+        if blobs_dir.exists():
+            shutil.rmtree(blobs_dir, ignore_errors=True)
+            removed.append(str(blobs_dir))
+        return f"removed {', '.join(removed)}" if removed else f"not cached ({cache_dir})"
     if backend == "ollama" and spec.ollama_tag:
         try:
             subprocess.run(["ollama", "rm", spec.ollama_tag], check=False, capture_output=True, text=True, timeout=15)
@@ -698,9 +724,163 @@ def run_model_benchmark(
                 "hitbox_accuracy_pct": round(hits / len(case_results) * 100.0, 1) if case_results else 0.0,
                 "parse_rate_pct": round(parsed / len(case_results) * 100.0, 1) if case_results else 0.0,
                 "mean_pixel_error_px": round(statistics.mean(errs), 2) if errs else None,
+                "median_ttft_ms": round(statistics.median(ttfts), 1) if ttfts else None,
+                "median_total_ms": round(statistics.median(totals), 1) if totals else None,
                 "mean_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
                 "mean_total_ms": round(statistics.mean(totals), 1) if totals else None,
                 "peak_rss_gb": round(peak_rss_gb, 3),
+                "swap_delta_mb": swap_delta_mb,
+                "cases": case_results,
+            }
+        )
+
+    return summaries
+
+
+def run_mlx_direct_worker(
+    label: str,
+    model_id: str,
+    coord_mode: str,
+    cases: list[dict[str, Any]],
+    suite_root: Path,
+    modes: list[str],
+) -> list[dict[str, Any]]:
+    """Run a single MLX model directly in-process (intended to be called inside an isolated subprocess)."""
+    import mlx.core as mx
+    from mlx_vlm import load as mlx_load, stream_generate
+    from mlx_vlm.prompt_utils import apply_chat_template
+
+    swap_baseline = read_macos_swap_used_mb()
+    t_load0 = time.perf_counter()
+    print(f"[MLX-DIRECT] Loading {model_id} ...", flush=True)
+    model, processor = mlx_load(model_id)
+    config = model.config
+    load_s = round(time.perf_counter() - t_load0, 2)
+    print(f"[MLX-DIRECT] Loaded {model_id} in {load_s}s", flush=True)
+
+    summaries: list[dict[str, Any]] = []
+    for mode in modes:
+        mx.reset_peak_memory()
+        peak_rss_gb = max(
+            sample_backend_rss_gb("self"),
+            round(mx.get_peak_memory() / (1024**3), 3),
+        )
+        peak_metal_gb = round(mx.get_peak_memory() / (1024**3), 3)
+        case_results: list[dict[str, Any]] = []
+
+        for idx, c in enumerate(cases, 1):
+            img_rel = c["crop_image"] if mode == "crop" else c["image"]
+            img_path = suite_root / img_rel
+            if not img_path.exists():
+                raise FileNotFoundError(f"Missing suite image: {img_path}")
+
+            with Image.open(img_path) as im:
+                img_w, img_h = im.size
+            img_bytes = img_path.stat().st_size
+            prompt_text = build_grounding_prompt(c["prompt"], img_w, img_h)
+            crop_offset = (c["dirty_rect"]["x"], c["dirty_rect"]["y"]) if mode == "crop" else (0, 0)
+
+            error_msg: str | None = None
+            raw_text = ""
+            ttft_ms = 0.0
+            total_ms = 0.0
+
+            try:
+                try:
+                    formatted_prompt = apply_chat_template(
+                        processor, config, prompt_text, num_images=1, enable_thinking=False
+                    )
+                except TypeError:
+                    formatted_prompt = apply_chat_template(
+                        processor, config, prompt_text, num_images=1
+                    )
+
+                t0 = time.perf_counter()
+                ttft_val: float | None = None
+                chunks: list[str] = []
+                for res in stream_generate(
+                    model,
+                    processor,
+                    formatted_prompt,
+                    image=[str(img_path)],
+                    max_tokens=128,
+                    temperature=0.0,
+                ):
+                    tok = getattr(res, "text", "")
+                    if tok:
+                        if ttft_val is None:
+                            ttft_val = (time.perf_counter() - t0) * 1000.0
+                        chunks.append(tok)
+                total_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+                ttft_ms = round(ttft_val if ttft_val is not None else total_ms, 1)
+                raw_text = "".join(chunks).strip()
+            except Exception as e:
+                error_msg = str(e)
+
+            rss_now = sample_backend_rss_gb("self")
+            metal_now = round(mx.get_peak_memory() / (1024**3), 3)
+            peak_metal_gb = max(peak_metal_gb, metal_now)
+            peak_rss_gb = max(peak_rss_gb, rss_now, metal_now)
+
+            pred_local = parse_predicted_point(raw_text, img_w, img_h, coord_mode) if not error_msg else None
+            scored = score_prediction(pred_local, c["bbox"], crop_offset=crop_offset)
+
+            print(
+                f"  [{label}][{mode}][{idx:02d}/{len(cases)}] {c['id']}: "
+                f"hit={scored['hit']} err={scored['pixel_error']}px "
+                f"ttft={ttft_ms}ms tot={total_ms}ms raw={raw_text[:80]!r}",
+                flush=True,
+            )
+
+            case_results.append(
+                {
+                    "id": c["id"],
+                    "category": c["category"],
+                    "difficulty": c["difficulty"],
+                    "mode": mode,
+                    "img_size": [img_w, img_h],
+                    "img_bytes": img_bytes,
+                    "ttft_ms": ttft_ms,
+                    "total_ms": total_ms,
+                    "raw_response": raw_text[:200],
+                    "error": error_msg,
+                    **scored,
+                }
+            )
+            mx.clear_cache()
+
+        swap_after = read_macos_swap_used_mb()
+        swap_delta_mb = (
+            round(swap_after - swap_baseline, 2)
+            if (swap_baseline is not None and swap_after is not None)
+            else None
+        )
+
+        hits = sum(1 for r in case_results if r["hit"])
+        parsed = sum(1 for r in case_results if r["parsed"])
+        errs = [r["pixel_error"] for r in case_results if r["pixel_error"] is not None]
+        ttfts = [r["ttft_ms"] for r in case_results if not r["error"]]
+        totals = [r["total_ms"] for r in case_results if not r["error"]]
+
+        summaries.append(
+            {
+                "model": label,
+                "backend": "mlx-direct",
+                "model_id": model_id,
+                "mode": mode,
+                "dry_run": False,
+                "load_s": load_s,
+                "num_cases": len(case_results),
+                "hits": hits,
+                "hitbox_accuracy_pct": round(hits / len(case_results) * 100.0, 1) if case_results else 0.0,
+                "parse_rate_pct": round(parsed / len(case_results) * 100.0, 1) if case_results else 0.0,
+                "mean_pixel_error_px": round(statistics.mean(errs), 2) if errs else None,
+                "median_ttft_ms": round(statistics.median(ttfts), 1) if ttfts else None,
+                "median_total_ms": round(statistics.median(totals), 1) if totals else None,
+                "mean_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
+                "mean_total_ms": round(statistics.mean(totals), 1) if totals else None,
+                "peak_rss_gb": round(peak_rss_gb, 3),
+                "peak_metal_gb": round(peak_metal_gb, 3),
                 "swap_delta_mb": swap_delta_mb,
                 "cases": case_results,
             }
@@ -714,14 +894,21 @@ def render_markdown_leaderboard(summaries: list[dict[str, Any]], dry_run: bool) 
     lines = [
         f"# OpenDive 10-Case macOS GUI Grounding Leaderboard{tag}",
         "",
-        "| Model | Backend | Mode | Hitbox Acc | Mean Px Err | Mean TTFT | Mean Total | Peak RSS | Swap Delta |",
+        "| Model | Backend | Mode | Hitbox Acc | Mean Px Err | Median TTFT | Median Total | Peak RSS | Swap Delta |",
         "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for s in summaries:
+        if s.get("error"):
+            lines.append(
+                f"| `{s['model']}` | `{s['backend']}` | `{s['mode']}` | **ERROR** | — | — | — | — | — |"
+            )
+            continue
         acc = f"{s['hitbox_accuracy_pct']:.1f}% ({s['hits']}/{s['num_cases']})"
         px = f"{s['mean_pixel_error_px']:.1f} px" if s["mean_pixel_error_px"] is not None else "—"
-        ttft = f"{s['mean_ttft_ms']:.1f} ms" if s["mean_ttft_ms"] is not None else "—"
-        tot = f"{s['mean_total_ms']:.1f} ms" if s["mean_total_ms"] is not None else "—"
+        med_ttft = s.get("median_ttft_ms", s.get("mean_ttft_ms"))
+        med_tot = s.get("median_total_ms", s.get("mean_total_ms"))
+        ttft = f"{med_ttft:.1f} ms" if med_ttft is not None else "—"
+        tot = f"{med_tot:.1f} ms" if med_tot is not None else "—"
         rss = f"{s['peak_rss_gb']:.2f} GB"
         swp = f"{s['swap_delta_mb']:+.1f} MB" if s["swap_delta_mb"] is not None else "N/A"
         lines.append(
@@ -746,9 +933,20 @@ def main() -> None:
     )
     parser.add_argument(
         "--backend",
-        choices=["mlx", "ollama"],
-        default="mlx",
-        help="Local inference backend (default: mlx).",
+        choices=["mlx-direct", "mlx", "ollama"],
+        default="mlx-direct",
+        help="Local inference backend (default: mlx-direct, isolated subprocess per model).",
+    )
+    parser.add_argument(
+        "--_mlx-worker",
+        default="",
+        help=argparse.SUPPRESS,
+    )
+    parser.add_argument(
+        "--_worker-out",
+        type=Path,
+        default=None,
+        help=argparse.SUPPRESS,
     )
     parser.add_argument(
         "--mlx-base-url",
@@ -811,6 +1009,42 @@ def main() -> None:
     if not modes:
         sys.exit("--modes must include 'full' and/or 'crop'.")
 
+    # Isolated MLX worker subprocess entrypoint (100% clean RSS & swap per model)
+    if args._mlx_worker:
+        spec = MODEL_REGISTRY[args._mlx_worker]
+        summaries = run_mlx_direct_worker(
+            label=spec.key,
+            model_id=spec.hf_repo,
+            coord_mode=spec.coord_mode,
+            cases=cases,
+            suite_root=suite_root,
+            modes=modes,
+        )
+        assert args._worker_out is not None
+        args._worker_out.write_text(json.dumps(summaries, indent=2), encoding="utf-8")
+        return
+
+    def save_outputs(current_summaries: list[dict[str, Any]]) -> str:
+        md_text = render_markdown_leaderboard(current_summaries, dry_run=args.dry_run)
+        args.output_json.parent.mkdir(parents=True, exist_ok=True)
+        args.output_json.write_text(
+            json.dumps(
+                {
+                    "suite": manifest["name"],
+                    "version": manifest["version"],
+                    "dry_run": args.dry_run,
+                    "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+                    "summaries": current_summaries,
+                },
+                indent=2,
+            )
+            + "\n",
+            encoding="utf-8",
+        )
+        args.output_md.parent.mkdir(parents=True, exist_ok=True)
+        args.output_md.write_text(md_text, encoding="utf-8")
+        return md_text
+
     # Resolve local models
     if args.models.lower() == "all":
         local_keys = list(MODEL_REGISTRY.keys())
@@ -828,7 +1062,7 @@ def main() -> None:
         spec = MODEL_REGISTRY[key]
         if args.backend == "ollama":
             if not spec.ollama_tag:
-                print(f"[SKIP] {key}: no official Ollama tag (use --backend mlx for {spec.hf_repo})")
+                print(f"[SKIP] {key}: no official Ollama tag (use --backend mlx-direct for {spec.hf_repo})")
                 continue
             model_id = spec.ollama_tag
         else:
@@ -836,25 +1070,76 @@ def main() -> None:
 
         server_proc: subprocess.Popen[str] | None = None
         try:
-            if not args.dry_run and args.backend == "mlx" and args.auto_start_mlx:
-                port = int(re.search(r":(\d+)", args.mlx_base_url).group(1)) if re.search(r":(\d+)", args.mlx_base_url) else 8080
-                print(f"[MLX] Starting mlx_vlm.server on port {port} for {model_id}...")
-                server_proc = start_mlx_server(port)
+            if not args.dry_run and args.backend == "mlx-direct":
+                worker_out = args.output_json.parent / f".worker_{key}.json"
+                worker_out.parent.mkdir(parents=True, exist_ok=True)
+                if worker_out.exists():
+                    worker_out.unlink()
+                cmd = [
+                    sys.executable,
+                    str(Path(__file__).resolve()),
+                    "--suite",
+                    str(args.suite),
+                    "--modes",
+                    ",".join(modes),
+                    "--_mlx-worker",
+                    key,
+                    "--_worker-out",
+                    str(worker_out),
+                ]
+                print(f"\n=== [{key}] Launching isolated MLX worker ({spec.hf_repo}) ===", flush=True)
+                proc = subprocess.run(cmd, check=False)
+                if proc.returncode == 0 and worker_out.exists():
+                    summaries = json.loads(worker_out.read_text(encoding="utf-8"))
+                    all_summaries.extend(summaries)
+                    worker_out.unlink(missing_ok=True)
+                else:
+                    err_msg = f"MLX worker exited with code {proc.returncode}"
+                    print(f"[ERROR] {key}: {err_msg}", flush=True)
+                    for m in modes:
+                        all_summaries.append(
+                            {
+                                "model": key,
+                                "backend": "mlx-direct",
+                                "model_id": spec.hf_repo,
+                                "mode": m,
+                                "dry_run": False,
+                                "error": err_msg,
+                            }
+                        )
+            else:
+                if not args.dry_run and args.backend == "mlx" and args.auto_start_mlx:
+                    port = int(re.search(r":(\d+)", args.mlx_base_url).group(1)) if re.search(r":(\d+)", args.mlx_base_url) else 8080
+                    print(f"[MLX] Starting mlx_vlm.server on port {port} for {model_id}...")
+                    server_proc = start_mlx_server(port)
 
-            summaries = run_model_benchmark(
-                label=key,
-                backend=args.backend,
-                model_id=model_id,
-                coord_mode=spec.coord_mode,
-                cases=cases,
-                suite_root=suite_root,
-                modes=modes,
-                mlx_base_url=args.mlx_base_url,
-                ollama_base_url=args.ollama_base_url,
-                dry_run=args.dry_run,
-                server_pid=server_proc.pid if server_proc else None,
-            )
-            all_summaries.extend(summaries)
+                summaries = run_model_benchmark(
+                    label=key,
+                    backend=args.backend,
+                    model_id=model_id,
+                    coord_mode=spec.coord_mode,
+                    cases=cases,
+                    suite_root=suite_root,
+                    modes=modes,
+                    mlx_base_url=args.mlx_base_url,
+                    ollama_base_url=args.ollama_base_url,
+                    dry_run=args.dry_run,
+                    server_pid=server_proc.pid if server_proc else None,
+                )
+                all_summaries.extend(summaries)
+        except Exception as e:
+            print(f"[ERROR] {key}: {e}", flush=True)
+            for m in modes:
+                all_summaries.append(
+                    {
+                        "model": key,
+                        "backend": args.backend,
+                        "model_id": model_id,
+                        "mode": m,
+                        "dry_run": args.dry_run,
+                        "error": str(e),
+                    }
+                )
         finally:
             if server_proc is not None:
                 server_proc.terminate()
@@ -864,7 +1149,8 @@ def main() -> None:
                     server_proc.kill()
             if args.cleanup_after and not args.dry_run:
                 note = cleanup_model_cache(spec, args.backend)
-                print(f"[CLEANUP] {key}: {note}")
+                print(f"[CLEANUP] {key}: {note}", flush=True)
+            save_outputs(all_summaries)
 
     # Resolve optional remote models
     remote_specs = [r.strip() for r in args.remote.split(",") if r.strip()]
@@ -886,26 +1172,8 @@ def main() -> None:
         )
         all_summaries.extend(summaries)
 
-    md = render_markdown_leaderboard(all_summaries, dry_run=args.dry_run)
+    md = save_outputs(all_summaries)
     print("\n" + md)
-
-    args.output_json.parent.mkdir(parents=True, exist_ok=True)
-    args.output_json.write_text(
-        json.dumps(
-            {
-                "suite": manifest["name"],
-                "version": manifest["version"],
-                "dry_run": args.dry_run,
-                "timestamp": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
-                "summaries": all_summaries,
-            },
-            indent=2,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
-    args.output_md.parent.mkdir(parents=True, exist_ok=True)
-    args.output_md.write_text(md, encoding="utf-8")
     print(f"Saved JSON results -> {args.output_json}")
     print(f"Saved Markdown leaderboard -> {args.output_md}")
 
