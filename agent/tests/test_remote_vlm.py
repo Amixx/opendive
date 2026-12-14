@@ -149,3 +149,36 @@ async def test_gemini_request_and_response() -> None:
     assert res.action.y == pytest.approx(360.0)
     assert res.input_tokens == 512
     assert res.output_tokens == 22
+
+
+def test_remote_vlm_full_frame_resize_and_out_of_range() -> None:
+    from opendive.providers.remote_vlm import _apply_crop_offset
+
+    # Downscaled full frame: 1280x827 image captured from 1728x1117 display
+    frame = FrameCapture(
+        image_b64="AAAA",
+        width=1280,
+        height=827,
+        display_width=1728,
+        display_height=1117,
+    )
+    scaled = _apply_crop_offset(ClickAction(x=640.0, y=413.5), frame)
+    assert isinstance(scaled, ClickAction)
+    assert scaled.x == pytest.approx(864.0, abs=0.5)
+    assert scaled.y == pytest.approx(558.5, abs=0.5)
+
+    # Resized dirty-rect crop
+    crop_frame = FrameCapture(
+        image_b64="AAAA",
+        width=250,
+        height=140,
+        crop_rect=Rect(x=390, y=240, width=500, height=280),
+    )
+    mapped = _apply_crop_offset(ClickAction(x=100.0, y=50.0), crop_frame)
+    assert isinstance(mapped, ClickAction)
+    assert mapped.x == pytest.approx(590.0)
+    assert mapped.y == pytest.approx(340.0)
+
+    # Out-of-range coordinate must be rejected
+    with pytest.raises(ValueError, match="out of range"):
+        _apply_crop_offset(ClickAction(x=999.0, y=50.0), crop_frame)

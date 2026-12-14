@@ -1,4 +1,4 @@
-.PHONY: check check-agent check-host
+.PHONY: check check-agent check-host release-gate-mac
 
 check: check-agent check-host
 
@@ -12,3 +12,6 @@ check-agent:
 
 check-host:
 	cd host && ./build.sh
+
+release-gate-mac:
+	./scripts/mac-release-gate.sh

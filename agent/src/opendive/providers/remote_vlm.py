@@ -59,15 +59,34 @@ Rules:
 
 
 def _apply_crop_offset(action: Action, frame: FrameCapture | None) -> Action:
-    """Translate image-local coordinates to global screen coordinates if frame is a dirty-rect crop."""
-    if frame is None or frame.crop_rect is None:
+    """Translate image-local coordinates to global display points, compensating for resize and crop origin."""
+    if frame is None or not isinstance(
+        action, (ClickAction, DoubleClickAction, ScrollAction, CircleAction)
+    ):
         return action
-    ox = frame.crop_rect.x
-    oy = frame.crop_rect.y
-    if ox == 0.0 and oy == 0.0:
-        return action
-    if isinstance(action, (ClickAction, DoubleClickAction, ScrollAction, CircleAction)):
-        return action.model_copy(update={"x": action.x + ox, "y": action.y + oy})
+
+    x, y = action.x, action.y
+    if x < 0.0 or y < 0.0 or x > float(frame.width) or y > float(frame.height):
+        raise ValueError(
+            f"Predicted coordinate ({x}, {y}) is out of range for {frame.width}x{frame.height} image"
+        )
+
+    if frame.crop_rect is not None:
+        sx = frame.crop_rect.width / float(frame.width)
+        sy = frame.crop_rect.height / float(frame.height)
+        gx = frame.crop_rect.x + x * sx
+        gy = frame.crop_rect.y + y * sy
+        return action.model_copy(update={"x": round(gx, 2), "y": round(gy, 2)})
+
+    if (
+        frame.display_width is not None
+        and frame.display_height is not None
+        and (frame.display_width != frame.width or frame.display_height != frame.height)
+    ):
+        sx = float(frame.display_width) / float(frame.width)
+        sy = float(frame.display_height) / float(frame.height)
+        return action.model_copy(update={"x": round(x * sx, 2), "y": round(y * sy, 2)})
+
     return action
 
 

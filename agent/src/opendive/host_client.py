@@ -409,17 +409,17 @@ class UnixSocketHostClient(HostClient):
         duration_ms: int = 1500,
     ) -> dict[str, Any]:
         params: dict[str, Any] = {
-            "shape": shape,
+            "type": shape,
             "x": x,
             "y": y,
             "radius": radius,
-            "width": width,
-            "height": height,
+            "w": width,
+            "h": height,
             "color": color,
             "duration_ms": duration_ms,
         }
         if label is not None:
-            params["label"] = label
+            params["text"] = label
         return await self.call("overlay_draw", params)
 
     async def overlay_clear(self) -> dict[str, Any]:

@@ -112,6 +112,12 @@ class FrameCapture(BaseModel):
     )
     width: int = Field(gt=0)
     height: int = Field(gt=0)
+    display_width: int | None = Field(
+        default=None, validation_alias=AliasChoices("display_width", "displayWidth")
+    )
+    display_height: int | None = Field(
+        default=None, validation_alias=AliasChoices("display_height", "displayHeight")
+    )
     mime_type: str = "image/jpeg"
     crop_rect: Rect | None = Field(
         default=None, validation_alias=AliasChoices("crop_rect", "dirtyRect")
