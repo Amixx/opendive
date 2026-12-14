@@ -1,72 +1,65 @@
-<div align="center">
+# OpenDive
 
-# 🪂 OpenDive
+OpenDive is an open-source, local-first computer-use agent for macOS that you control by voice or text. You say or type what you want, it finds the control on screen, draws an overlay around it, and clicks it if you allow live input. In the default local mode, screenshots and accessibility data stay on your Mac.
 
-**The open-source, local-first alternative to OpenAI Skydive.**
+OpenDive is pre-alpha research code, MIT-licensed. It previews actions by default and does not click until you pass `--live-input`.
 
-*Real-time voice & screen computer-use for macOS — zero cloud surveillance, zero weekly hour caps, bring your own models.*
+## What works today
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Early Alpha](https://img.shields.io/badge/Status-Pre--Alpha-orange.svg)](ROADMAP.md)
-[![Platform: macOS](https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)-black.svg)](#)
-[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+- A native Swift host reads the screen continuously (ScreenCaptureKit), snapshots the accessibility tree, draws a click-through overlay, and posts tagged mouse and keyboard events.
+- Speech uses Apple's speech recognizer, on-device when the Mac supports it. Otherwise macOS may send audio to Apple. Speaking pauses the agent, and "stop" cancels it.
+- Grounding tries the accessibility tree first, then a local vision-language model behind any OpenAI-compatible server, such as mlx-vlm, Ollama or vLLM. Cloud models (OpenAI, Anthropic, Gemini) are used only with `--allow-cloud`.
+- The Swift host rejects an action if you moved or clicked the mouse, pressed a key, switched apps or said "stop" since the agent planned it. Deleting, sending and similar actions need typed confirmation in `opendive run` and are refused in voice mode.
 
-[Why OpenDive?](#why-opendive) • [Architecture](ARCHITECTURE.md) • [Roadmap](ROADMAP.md) • [Decisions](DECISIONS.md) • [Contributing](#contributing)
+## Current limits
 
-</div>
+- **No default local model is settled.** A 10-case synthetic benchmark on a 16 GB M1 Pro ([leaderboard](spikes/local-vlm-and-voice/results/leaderboard.md)) favors Qwen3-VL-4B, which hit 9 of 10 targets, but each model's coordinate units were fitted on those same cases. The CLI still defaults to Qwen2.5-VL-7B.
+- Clicks are confirmed as sent, not as having done the right thing. Nothing yet checks the outcome.
 
----
+## Where it fits
 
-## Why OpenDive?
+If an app has a good API or MCP server, use that: it edits by ID, exactly and undoably. OpenDive is for the rest:
 
-OpenAI's **Skydive** proved that computer use doesn't have to be a slow, turn-based screenshot loop. When an agent can watch your desktop live, listen to your voice, click at human+ speeds, and draw annotations directly on your screen, AI shifts from an asynchronous background chore to **synchronous, speed-of-thought pair-working**.
+- Apps and web portals with no integration, or where you can't install one.
+- Dialogs and prompts that block an app's API.
+- Showing a person where a control is instead of doing the step for them.
+- One supervised task that crosses several apps, where you interrupt and redirect it as it works.
 
-But Skydive comes with two dealbreakers for daily-driver and enterprise use:
+## Research direction (planned)
 
-1. **Always-on cloud screen surveillance.** Streaming your entire desktop and microphone to a closed cloud is a non-starter for private work, regulated enterprises, and anyone who values local control.
-2. **Brutal usage metering.** Idle listening burns quota, capping $100/mo plans at ~5 hours/week (and <3 hours/week on the fastest tier).
+None of this is built yet. The aim is an agent that understands corrections such as "no, the other one", stops before the wrong edit and can show that the right edit happened:
 
-**OpenDive** is an open-source effort to bring the Skydive paradigm to your own machine — **local-first, model-agnostic, and hackable from top to bottom.**
+1. Pick the target from timing: pointer movement, speech timing and recent selections, with "none" and "ask" as answers.
+2. Prepare previews from unfinished speech and withdraw them when you correct yourself.
+3. Check the result independently of the model that acted.
+4. Learn from verified corrections.
 
-| Capability | OpenAI Skydive | OpenDive (Target) |
-| :--- | :--- | :--- |
-| **Interaction Model** | Real-time voice + live screen + overlays | Real-time voice + live screen + overlays |
-| **Privacy** | Continuous desktop video streamed to OpenAI cloud | **Local-first** (on-device capture, optional BYO API/local models) |
-| **Usage Limits** | ~5 hrs/week (Pro 100) / metered per minute | **Unlimited** (your hardware, your keys) |
-| **Models** | Locked to GPT-6.1 Terra | **Model-agnostic** (local MLX/vLLM + any cloud VLM/Realtime API) |
-| **Safety & Override** | Cloud-side guardrails + hardware mouse override | **Local policy engine** + instant hardware mouse/hotkey kill-switch |
-| **Extensibility** | Closed binary | **MIT-licensed**, hackable Swift + Python/Rust stack |
+Reusing a streaming KV cache in MLX is a separate, time-boxed experiment. The first planned pilot is a door review in Archicad: point at doors while speaking, correct the selection mid-sentence, and check a door schedule for exactly which doors changed.
 
----
+## Quick start
 
-## Core Design Principles
+Requires macOS 14+, Apple Silicon, Swift 6, Python 3.12 with [uv](https://docs.astral.sh/uv/), and a local OpenAI-compatible VLM server at `http://localhost:8080/v1` (or set `OPENDIVE_LOCAL_VLM_URL` and `OPENDIVE_LOCAL_VLM_MODEL`).
 
-- **Kill the Screenshot Loop:** Continuous low-overhead capture via macOS `ScreenCaptureKit` paired with frame-delta diffing and live `AXUIElement` accessibility trees — never burn tokens re-encoding unchanged pixels.
-- **Hybrid System 1 + System 2:** Instead of brute-forcing a massive frontier model on raw 60fps video, OpenDive pairs ultra-fast local reflexes (streaming ASR + lightweight GUI grounding + accessibility tree lookup) with an optional System 2 planner (local or cloud) for complex multi-step reasoning.
-- **Human-in-the-Loop First:** Move your physical mouse or hit the kill-switch and you immediately take back control. Visual overlays circle and highlight UI elements before or while acting.
-- **Safety at High Speed:** When an agent can click 100+ times a minute, guardrails can't be an afterthought. Destructive or external actions (sending messages, deleting files, terminal mutations) trigger a local confirmation gate without slowing down benign navigation.
+```bash
+cd host && ./build.sh
+.build/OpenDiveHost.app/Contents/MacOS/opendive-host --request-voice-permissions
+.build/OpenDiveHost.app/Contents/MacOS/opendive-host --serve --socket /tmp/opendive.sock
 
----
+# in another terminal
+cd agent
+export OPENDIVE_HOST_SOCKET=/tmp/opendive.sock
+uv run opendive doctor
+uv run opendive run "click Export"   # preview only; add --live-input to click
+uv run opendive listen               # voice commands
+```
 
-## Docs
+Grant Accessibility, Screen Recording, Microphone and Speech Recognition when macOS asks. Host commands and the JSON-RPC protocol are in [host/README.md](host/README.md).
 
-- **[Architecture](ARCHITECTURE.md)** — Four-layer system diagram and Swift host / Python agent split.
-- **[Roadmap](ROADMAP.md)** — Phased milestones from native macOS spine to cross-platform daily driver.
-- **[Decisions](DECISIONS.md)** — Append-only log of architecture and product decisions.
-
----
+More: [ARCHITECTURE.md](ARCHITECTURE.md), [ROADMAP.md](ROADMAP.md), [DECISIONS.md](DECISIONS.md).
 
 ## Contributing
 
-We are just getting started and actively exploring the architecture. If you've worked with:
-- macOS `ScreenCaptureKit`, `AXUIElement`, `CGEvent`, or Metal/CoreGraphics overlays
-- Local Apple Silicon inference (`MLX`, `mlx-vlm`, `whisper.cpp`, `sherpa-onnx`)
-- Open-weight GUI grounding models (`UI-TARS`, `Qwen-VL`, `CUA`)
-- Real-time multimodal streaming & KV-cache management
-
-**Open an issue, start a discussion, or submit a PR.** Let's build the open, local, unlimited computer-use interface together.
-
----
+Issues and pull requests are welcome, especially from people who know ScreenCaptureKit, the accessibility API, MLX or GUI grounding models. Run `make check` before opening a pull request, and `make release-gate-mac` on a Mac when you change the host.
 
 ## License
 
