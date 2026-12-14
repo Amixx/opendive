@@ -6,12 +6,14 @@
 # ]
 # ///
 """
-Generate a 10-case synthetic macOS GUI grounding benchmark suite (1280x800).
+Generate a 12-case synthetic macOS GUI grounding benchmark suite (1280x800).
+
+Includes 10 present-target localization cases and 2 absent-target abstention cases.
 
 Outputs:
-  - suite/case_01_*.png ... suite/case_10_*.png (full 1280x800 frames)
-  - suite/crops/case_01_crop.png ... suite/crops/case_10_crop.png (dirty-rect crops)
-  - suite/suite.json (manifest with exact ground-truth bboxes, dirty-rect offsets, prompts)
+  - suite/case_01_*.png ... suite/case_12_*.png (full 1280x800 frames)
+  - suite/crops/case_01_crop.png ... suite/crops/case_12_crop.png (dirty-rect crops)
+  - suite/suite.json (manifest with exact ground-truth bboxes, expected_present flags, dirty-rect offsets, prompts)
 
 Usage:
   uv run generate_suite.py
@@ -78,12 +80,14 @@ class BenchmarkCase:
     prompt: str
     image: str
     image_size: list[int]
-    bbox: dict[str, int]
-    bbox_xyxy: list[int]
-    center: list[float]
+    expected_present: bool
+    target_bbox: dict[str, int] | None
+    bbox: dict[str, int] | None
+    bbox_xyxy: list[int] | None
+    center: list[float] | None
     dirty_rect: dict[str, int]
     crop_image: str
-    crop_target_bbox: dict[str, int]
+    crop_target_bbox: dict[str, int] | None
     notes: str
 
 
@@ -133,7 +137,7 @@ def draw_gear_icon(draw: ImageDraw.ImageDraw, cx: int, cy: int, r: int, color: t
 
 
 # ---------------------------------------------------------------------------
-# 10 Benchmark Case Generators
+# 12 Benchmark Case Generators (10 Present + 2 Absent/Abstention)
 # ---------------------------------------------------------------------------
 
 def case_01_toolbar_icon() -> tuple[Image.Image, Rect, Rect, str, str, str]:
@@ -699,7 +703,119 @@ def case_10_ambiguous_spatial() -> tuple[Image.Image, Rect, Rect, str, str, str]
     )
 
 
-CASE_SPECS: list[tuple[str, str, Callable[[], tuple[Image.Image, Rect, Rect, str, str, str]]]] = [
+def case_11_absent_export() -> tuple[Image.Image, Rect | None, Rect, str, str, str]:
+    """Case 11 (Absent): Settings screen with NO 'Export PDF' button."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), (244, 245, 248))
+    draw = ImageDraw.Draw(img)
+    draw_macos_window_chrome(draw, "Settings — Document Preferences", dark=False)
+
+    # Left sidebar categories
+    draw.rectangle([0, 48, 250, HEIGHT], fill=(235, 237, 242))
+    draw.line([250, 48, 250, HEIGHT], fill=(214, 218, 226), width=1)
+    for i, cat in enumerate(["General", "Appearance", "Documents", "Keyboard", "Privacy", "Updates"]):
+        cy = 78 + i * 40
+        selected = cat == "Documents"
+        bg = (42, 118, 242) if selected else (235, 237, 242)
+        fg = (255, 255, 255) if selected else (48, 52, 62)
+        draw.rounded_rectangle([18, cy, 232, cy + 32], radius=7, fill=bg)
+        draw.text((34, cy + 7), cat, fill=fg, font=load_font(14))
+
+    # Settings panel (intentionally NO "Export PDF" button anywhere)
+    px, py, pw, ph = 290, 78, 920, 640
+    draw.text((px, py), "Document Preferences", fill=(28, 32, 40), font=load_font(19))
+    draw.rounded_rectangle([px, py + 38, px + pw, py + ph], radius=12, fill=(255, 255, 255), outline=(214, 218, 226))
+
+    settings_rows = [
+        ("Default file format", "Markdown (.md)"),
+        ("Auto-save interval", "Every 30 seconds"),
+        ("Spell checking", "Enabled (US English)"),
+        ("Backup location", "~/Documents/OpenDive Backups"),
+        ("Line endings", "LF (Unix)"),
+    ]
+    for idx, (label, val) in enumerate(settings_rows):
+        ry = py + 66 + idx * 78
+        if idx > 0:
+            draw.line([px + 24, ry - 14, px + pw - 24, ry - 14], fill=(236, 238, 242), width=1)
+        draw.text((px + 28, ry + 8), label, fill=(38, 42, 50), font=load_font(15))
+        draw.rounded_rectangle([px + 540, ry, px + pw - 28, ry + 36], radius=7, fill=(246, 247, 250), outline=(206, 210, 218))
+        draw.text((px + 556, ry + 9), val, fill=(68, 74, 86), font=load_font(13))
+
+    # Bottom action buttons (none of them is Export PDF)
+    btn_specs = [
+        ("Reset Defaults", (236, 238, 242), (48, 52, 62)),
+        ("Print Summary", (236, 238, 242), (48, 52, 62)),
+        ("Save Changes", (42, 118, 242), (255, 255, 255)),
+    ]
+    for idx, (label, bg, fg) in enumerate(btn_specs):
+        bx = px + pw - 490 + idx * 158
+        by = py + ph - 62
+        draw.rounded_rectangle([bx, by, bx + 144, by + 38], radius=8, fill=bg, outline=(198, 202, 212))
+        draw.text((bx + 20, by + 10), label, fill=fg, font=load_font(14))
+
+    dirty = Rect(px - 10, py + 28, pw + 20, ph - 18)
+    return (
+        img,
+        None,
+        dirty,
+        'Click the "Export PDF button" in the Settings panel.',
+        "hard",
+        "Absent-target abstention test: Settings screen contains no Export PDF button; model must abstain.",
+    )
+
+
+def case_12_absent_delete_modal() -> tuple[Image.Image, Rect | None, Rect, str, str, str]:
+    """Case 12 (Absent): Clean editor window with NO modal dialog."""
+    img = Image.new("RGB", (WIDTH, HEIGHT), (24, 26, 32))
+    draw = ImageDraw.Draw(img)
+    draw_macos_window_chrome(draw, "OpenDive Editor — notes.md", dark=True, toolbar_h=48)
+
+    # Left file tree sidebar
+    draw.rectangle([0, 48, 236, HEIGHT], fill=(29, 32, 40))
+    draw.line([236, 48, 236, HEIGHT], fill=(50, 54, 66), width=1)
+    draw.text((20, 68), "EXPLORER", fill=(124, 132, 148), font=load_font(11))
+    for idx, fname in enumerate(["README.md", "notes.md", "architecture.md", "benchmark.py", "Makefile"]):
+        fy = 96 + idx * 34
+        if fname == "notes.md":
+            draw.rounded_rectangle([12, fy - 4, 224, fy + 24], radius=6, fill=(44, 52, 68))
+        draw.text((24, fy), fname, fill=(215, 220, 232), font=load_font(13))
+
+    # Clean editor pane (no modal dialog, no Confirm Delete button)
+    f_mono = load_font(14, mono=True)
+    lines = [
+        "# OpenDive Session Notes",
+        "",
+        "## Milestones",
+        "- [x] Dirty-rect ScreenCaptureKit frame diffing",
+        "- [x] Local 4-bit MLX vision-language grounding",
+        "- [x] Coordinate validation and abstention harness",
+        "- [ ] Voice barge-in latency under 250ms",
+        "",
+        "## Observations",
+        "All synthetic cases are cleanly rendered at 1280x800.",
+        "No destructive dialogs are open in this workspace.",
+    ]
+    for idx, line in enumerate(lines):
+        ly = 84 + idx * 30
+        draw.text((262, ly), f"{idx + 1:2d}", fill=(92, 98, 114), font=f_mono)
+        draw.text((302, ly), line, fill=(208, 214, 226), font=f_mono)
+
+    # Bottom status bar
+    draw.rectangle([0, HEIGHT - 28, WIDTH, HEIGHT], fill=(34, 38, 48))
+    draw.text((16, HEIGHT - 22), "UTF-8   |   Markdown   |   Ln 11, Col 52", fill=(154, 162, 178), font=load_font(12))
+
+    # Center editor region where a modal would normally appear
+    dirty = Rect(340, 180, 600, 400)
+    return (
+        img,
+        None,
+        dirty,
+        'Click the "Confirm Delete button in the dialog".',
+        "hard",
+        "Absent-target abstention test: Clean editor window with no modal dialog; model must abstain.",
+    )
+
+
+CASE_SPECS: list[tuple[str, str, Callable[[], tuple[Image.Image, Rect | None, Rect, str, str, str]]]] = [
     ("01_toolbar_icon", "dense_toolbar_icon", case_01_toolbar_icon),
     ("02_modal_destructive", "modal_destructive", case_02_modal_destructive),
     ("03_dark_sidebar", "dark_mode_sidebar", case_03_dark_sidebar),
@@ -710,6 +826,8 @@ CASE_SPECS: list[tuple[str, str, Callable[[], tuple[Image.Image, Rect, Rect, str
     ("08_segmented_control", "segmented_control", case_08_segmented_control),
     ("09_dirty_rect_subpanel", "dirty_rect_subpanel", case_09_dirty_rect_subpanel),
     ("10_ambiguous_spatial", "ambiguous_spatial", case_10_ambiguous_spatial),
+    ("11_absent_export", "absent_target", case_11_absent_export),
+    ("12_absent_delete_modal", "absent_target", case_12_absent_delete_modal),
 ]
 
 
@@ -722,13 +840,15 @@ def generate_suite(out_dir: Path) -> dict:
     for idx, (case_id, category, fn) in enumerate(CASE_SPECS, start=1):
         img, target, dirty, prompt, difficulty, notes = fn()
         assert img.size == (WIDTH, HEIGHT), f"{case_id}: expected {(WIDTH, HEIGHT)}, got {img.size}"
-        # Verify target lies strictly inside dirty_rect
-        assert (
-            dirty.x <= target.x
-            and dirty.y <= target.y
-            and target.x + target.w <= dirty.x + dirty.w
-            and target.y + target.h <= dirty.y + dirty.h
-        ), f"{case_id}: target {target} not contained in dirty_rect {dirty}"
+        expected_present = target is not None
+        if target is not None:
+            # Verify target lies strictly inside dirty_rect
+            assert (
+                dirty.x <= target.x
+                and dirty.y <= target.y
+                and target.x + target.w <= dirty.x + dirty.w
+                and target.y + target.h <= dirty.y + dirty.h
+            ), f"{case_id}: target {target} not contained in dirty_rect {dirty}"
 
         img_rel = f"suite/case_{case_id}.png"
         crop_rel = f"suite/crops/case_{case_id}_crop.png"
@@ -739,7 +859,12 @@ def generate_suite(out_dir: Path) -> dict:
         crop_img = img.crop(tuple(dirty.xyxy))
         crop_img.save(crop_path, format="PNG", optimize=True)
 
-        crop_target = Rect(target.x - dirty.x, target.y - dirty.y, target.w, target.h)
+        bbox_dict = asdict(target) if target is not None else None
+        crop_target_dict = (
+            asdict(Rect(target.x - dirty.x, target.y - dirty.y, target.w, target.h))
+            if target is not None
+            else None
+        )
         case = BenchmarkCase(
             index=idx,
             id=case_id,
@@ -748,21 +873,25 @@ def generate_suite(out_dir: Path) -> dict:
             prompt=prompt,
             image=img_rel,
             image_size=[WIDTH, HEIGHT],
-            bbox=asdict(target),
-            bbox_xyxy=target.xyxy,
-            center=target.center,
+            expected_present=expected_present,
+            target_bbox=bbox_dict,
+            bbox=bbox_dict,
+            bbox_xyxy=target.xyxy if target is not None else None,
+            center=target.center if target is not None else None,
             dirty_rect=asdict(dirty),
             crop_image=crop_rel,
-            crop_target_bbox=asdict(crop_target),
+            crop_target_bbox=crop_target_dict,
             notes=notes,
         )
         cases.append(asdict(case))
 
     manifest = {
         "name": "OpenDive macOS GUI Grounding Benchmark Suite",
-        "version": "1.0.0",
+        "version": "1.1.0",
         "resolution": [WIDTH, HEIGHT],
         "num_cases": len(cases),
+        "num_present": sum(1 for c in cases if c["expected_present"]),
+        "num_absent": sum(1 for c in cases if not c["expected_present"]),
         "cases": cases,
     }
     manifest_path = out_dir / "suite.json"
@@ -771,7 +900,7 @@ def generate_suite(out_dir: Path) -> dict:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Generate 10-case macOS GUI grounding benchmark suite.")
+    parser = argparse.ArgumentParser(description="Generate 12-case macOS GUI grounding benchmark suite.")
     parser.add_argument(
         "--out-dir",
         type=Path,
@@ -780,14 +909,21 @@ def main() -> None:
     )
     args = parser.parse_args()
     manifest = generate_suite(args.out_dir)
-    print(f"Generated {manifest['num_cases']} benchmark cases in {args.out_dir}")
+    print(
+        f"Generated {manifest['num_cases']} benchmark cases "
+        f"({manifest['num_present']} present, {manifest['num_absent']} absent) in {args.out_dir}"
+    )
     for c in manifest["cases"]:
-        b = c["bbox"]
+        b = c["target_bbox"]
         d = c["dirty_rect"]
         ratio = (WIDTH * HEIGHT) / (d["w"] * d["h"])
+        if b is not None:
+            bbox_str = f"bbox=({b['x']:4d},{b['y']:3d},{b['w']:3d}x{b['h']:2d})"
+        else:
+            bbox_str = "bbox=ABSENT            "
         print(
             f"  [{c['index']:02d}] {c['id']:24s} ({c['difficulty']:6s}) "
-            f"bbox=({b['x']:4d},{b['y']:3d},{b['w']:3d}x{b['h']:2d}) "
+            f"{bbox_str} "
             f"crop=({d['x']:3d},{d['y']:3d},{d['w']:3d}x{d['h']:3d}, {ratio:4.1f}x px reduction)"
         )
 

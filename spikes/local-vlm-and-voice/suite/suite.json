@@ -1,11 +1,13 @@
 {
   "name": "OpenDive macOS GUI Grounding Benchmark Suite",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "resolution": [
     1280,
     800
   ],
-  "num_cases": 10,
+  "num_cases": 12,
+  "num_present": 10,
+  "num_absent": 2,
   "cases": [
     {
       "index": 1,
@@ -18,6 +20,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 1204,
+        "y": 12,
+        "w": 28,
+        "h": 28
+      },
       "bbox": {
         "x": 1204,
         "y": 12,
@@ -60,6 +69,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 742,
+        "y": 434,
+        "w": 102,
+        "h": 38
+      },
       "bbox": {
         "x": 742,
         "y": 434,
@@ -102,6 +118,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 14,
+        "y": 268,
+        "w": 216,
+        "h": 34
+      },
       "bbox": {
         "x": 14,
         "y": 268,
@@ -144,6 +167,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 324,
+        "y": 358,
+        "w": 22,
+        "h": 22
+      },
       "bbox": {
         "x": 324,
         "y": 358,
@@ -186,6 +216,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 724,
+        "y": 17,
+        "w": 18,
+        "h": 18
+      },
       "bbox": {
         "x": 724,
         "y": 17,
@@ -228,6 +265,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 546,
+        "y": 224,
+        "w": 224,
+        "h": 32
+      },
       "bbox": {
         "x": 546,
         "y": 224,
@@ -270,6 +314,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 326,
+        "y": 332,
+        "w": 628,
+        "h": 42
+      },
       "bbox": {
         "x": 326,
         "y": 332,
@@ -312,6 +363,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 883,
+        "y": 183,
+        "w": 94,
+        "h": 30
+      },
       "bbox": {
         "x": 883,
         "y": 183,
@@ -354,6 +412,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 1042,
+        "y": 702,
+        "w": 192,
+        "h": 40
+      },
       "bbox": {
         "x": 1042,
         "y": 702,
@@ -396,6 +461,13 @@
         1280,
         800
       ],
+      "expected_present": true,
+      "target_bbox": {
+        "x": 920,
+        "y": 284,
+        "w": 96,
+        "h": 38
+      },
       "bbox": {
         "x": 920,
         "y": 284,
@@ -426,6 +498,58 @@
         "h": 38
       },
       "notes": "Tests spatial ordinal disambiguation across 5 identical vertically aligned Edit buttons."
+    },
+    {
+      "index": 11,
+      "id": "11_absent_export",
+      "category": "absent_target",
+      "difficulty": "hard",
+      "prompt": "Click the \"Export PDF button\" in the Settings panel.",
+      "image": "suite/case_11_absent_export.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "expected_present": false,
+      "target_bbox": null,
+      "bbox": null,
+      "bbox_xyxy": null,
+      "center": null,
+      "dirty_rect": {
+        "x": 280,
+        "y": 106,
+        "w": 940,
+        "h": 622
+      },
+      "crop_image": "suite/crops/case_11_absent_export_crop.png",
+      "crop_target_bbox": null,
+      "notes": "Absent-target abstention test: Settings screen contains no Export PDF button; model must abstain."
+    },
+    {
+      "index": 12,
+      "id": "12_absent_delete_modal",
+      "category": "absent_target",
+      "difficulty": "hard",
+      "prompt": "Click the \"Confirm Delete button in the dialog\".",
+      "image": "suite/case_12_absent_delete_modal.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "expected_present": false,
+      "target_bbox": null,
+      "bbox": null,
+      "bbox_xyxy": null,
+      "center": null,
+      "dirty_rect": {
+        "x": 340,
+        "y": 180,
+        "w": 600,
+        "h": 400
+      },
+      "crop_image": "suite/crops/case_12_absent_delete_modal_crop.png",
+      "crop_target_bbox": null,
+      "notes": "Absent-target abstention test: Clean editor window with no modal dialog; model must abstain."
     }
   ]
 }

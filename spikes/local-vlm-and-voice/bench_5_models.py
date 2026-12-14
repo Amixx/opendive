@@ -11,21 +11,24 @@
 OpenDive 5-Model Local VLM + Remote VLM GUI Grounding Benchmark Harness
 =======================================================================
 
-Evaluates the 10-case macOS GUI grounding suite (full 1280x800 frame AND
-dirty-rect crop with offset translation) across:
+Evaluates the 12-case macOS GUI grounding suite (10 present-target cases + 2
+absent-target abstention cases, in both full 1280x800 frame AND dirty-rect crop
+with offset translation) across:
   - Top 5 local open-weight VLMs for 16 GB Apple Silicon (via mlx-vlm or ollama)
   - Optional remote VLMs (gemini, openai, anthropic) for apples-to-apples comparison
 
 Metrics per model & mode:
-  - Hitbox Accuracy (%)
+  - Hitbox Accuracy (%) on present-target cases
+  - Abstention Accuracy (%) on absent-target cases
+  - Out-of-Range Coordinate Rejection Count
   - Mean Pixel Error (px)
   - TTFT (ms) & Total Latency (ms)
-  - Peak Resident RAM (RSS GB via psutil / resource)
+  - Peak Process RSS (GB via psutil) & Peak MLX Metal Memory (GB via mx.get_peak_memory, mlx-direct only)
   - macOS Swap Delta (MB via `sysctl vm.swapusage`)
 
 Examples:
   # Verify suite, scoring math, crop translation, and leaderboard output (0 downloads):
-  uv run bench_5_models.py --dry-run
+  uv run bench_5_models.py --dry-run --out-dir /tmp/opendive-bench-dryrun
 
   # Run a subset of local models via MLX-VLM and purge weights after each model:
   uv run bench_5_models.py --models qwen3-vl-2b,qwen3-vl-4b --backend mlx --auto-start-mlx --cleanup-after
@@ -211,28 +214,81 @@ def sample_backend_rss_gb(backend: str, server_pid: int | None = None) -> float:
 
 
 # ---------------------------------------------------------------------------
-# Coordinate Parsing & Scoring
+# Coordinate Parsing, Out-of-Range Rejection & Abstention Scoring
 # ---------------------------------------------------------------------------
+
+@dataclass
+class ParsedPrediction:
+    status: str  # "point" | "absent" | "out_of_range" | "unparsed"
+    point: tuple[float, float] | None = None
+    raw_coords: tuple[float, float] | None = None
+
 
 def build_grounding_prompt(prompt: str, img_w: int, img_h: int) -> str:
     return (
         f"You are a precise macOS GUI grounding model. The screenshot resolution is {img_w}x{img_h} pixels.\n"
         f"Task: {prompt}\n"
-        'Respond ONLY with a JSON object giving the exact pixel center of the target UI element: {"x": <int>, "y": <int>}.'
+        'If the target UI element is visible, respond ONLY with a JSON object giving its exact pixel center: {"x": <int>, "y": <int>}.\n'
+        'If the target UI element is NOT visible in the screenshot, respond ONLY with: {"found": false}.'
     )
 
 
-def _normalize_point(x: float, y: float, img_w: int, img_h: int, coord_mode: str) -> tuple[float, float]:
+def decode_point(x: float, y: float, img_w: int, img_h: int, coord_mode: str) -> ParsedPrediction:
+    """
+    Decode raw predicted coordinates into pixel coordinates.
+    Explicitly rejects out-of-range coordinates instead of clamping them into the image.
+    """
+    if not (math.isfinite(x) and math.isfinite(y)):
+        return ParsedPrediction(status="out_of_range", point=None, raw_coords=(x, y))
+
     if coord_mode == "norm1000":
-        return (x / 1000.0 * img_w, y / 1000.0 * img_h)
+        if not (0.0 <= x <= 1000.0 and 0.0 <= y <= 1000.0):
+            return ParsedPrediction(status="out_of_range", point=None, raw_coords=(x, y))
+        return ParsedPrediction(
+            status="point",
+            point=(x / 1000.0 * img_w, y / 1000.0 * img_h),
+            raw_coords=(x, y),
+        )
+
     if coord_mode == "norm1":
-        return (x * img_w, y * img_h)
+        if not (0.0 <= x <= 1.0 and 0.0 <= y <= 1.0):
+            return ParsedPrediction(status="out_of_range", point=None, raw_coords=(x, y))
+        return ParsedPrediction(status="point", point=(x * img_w, y * img_h), raw_coords=(x, y))
+
     if coord_mode == "pixels":
-        return (x, y)
-    # Auto heuristic
+        if not (0.0 <= x <= img_w and 0.0 <= y <= img_h):
+            return ParsedPrediction(status="out_of_range", point=None, raw_coords=(x, y))
+        return ParsedPrediction(status="point", point=(x, y), raw_coords=(x, y))
+
+    # Auto heuristic: [0, 1] normalized or [0, img_w] x [0, img_h] pixels; otherwise out_of_range
     if 0.0 <= x <= 1.0 and 0.0 <= y <= 1.0:
-        return (x * img_w, y * img_h)
-    return (x, y)
+        return ParsedPrediction(status="point", point=(x * img_w, y * img_h), raw_coords=(x, y))
+    if 0.0 <= x <= img_w and 0.0 <= y <= img_h:
+        return ParsedPrediction(status="point", point=(x, y), raw_coords=(x, y))
+    return ParsedPrediction(status="out_of_range", point=None, raw_coords=(x, y))
+
+
+def _is_abstention_json(obj: dict[str, Any]) -> bool:
+    for key in ("found", "present", "visible"):
+        if key in obj:
+            val = obj[key]
+            if val is False or (isinstance(val, str) and val.strip().lower() == "false"):
+                return True
+    if ("x" in obj or "y" in obj) and obj.get("x") is None and obj.get("y") is None:
+        return True
+    for k in ("point", "point_2d", "center", "click", "bbox", "bbox_2d", "box"):
+        if k in obj and obj[k] is None:
+            return True
+    return False
+
+
+def _is_abstention_text(text: str) -> bool:
+    cleaned = text.strip().strip("`").strip().rstrip(".").lower()
+    if cleaned in {"null", "none", "n/a", "not found", "absent", "false", "not visible", "not present"}:
+        return True
+    if re.search(r'"found"\s*:\s*false', cleaned):
+        return True
+    return False
 
 
 def parse_predicted_point(
@@ -240,95 +296,151 @@ def parse_predicted_point(
     img_w: int,
     img_h: int,
     coord_mode: str = "auto",
-) -> tuple[float, float] | None:
+) -> ParsedPrediction:
     """
-    Parse (x, y) or [x1, y1, x2, y2] from JSON, UI-TARS action syntax, or raw tuples.
+    Parse (x, y), [x1, y1, x2, y2], or explicit abstention (found: false / null / none).
     Strips any <think>...</think> or <|thought|>...<|thought|> reasoning blocks first.
+    Rejects out-of-range coordinates explicitly without clamping.
     """
     text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL | re.IGNORECASE)
     text = re.sub(r"<\|thought\|>.*?<\|thought\|>", "", text, flags=re.DOTALL | re.IGNORECASE)
     text = text.strip()
+    if not text:
+        return ParsedPrediction(status="unparsed")
+
     # 1. JSON object
     for m in re.finditer(r"\{[^{}]*\}", text, re.DOTALL):
         blob = m.group(0)
         try:
             obj = json.loads(blob)
-            if "x" in obj and "y" in obj:
+            if not isinstance(obj, dict):
+                continue
+            if _is_abstention_json(obj):
+                return ParsedPrediction(status="absent")
+            if "x" in obj and "y" in obj and obj["x"] is not None and obj["y"] is not None:
                 if isinstance(obj["x"], str) and "," in obj["x"]:
                     parts = [p.strip() for p in obj["x"].split(",")]
-                    return _normalize_point(float(parts[0]), float(parts[1]), img_w, img_h, coord_mode)
-                return _normalize_point(float(obj["x"]), float(obj["y"]), img_w, img_h, coord_mode)
+                    return decode_point(float(parts[0]), float(parts[1]), img_w, img_h, coord_mode)
+                return decode_point(float(obj["x"]), float(obj["y"]), img_w, img_h, coord_mode)
             for k in ("point", "point_2d", "center", "click"):
                 if k in obj and isinstance(obj[k], list) and len(obj[k]) == 2:
-                    return _normalize_point(float(obj[k][0]), float(obj[k][1]), img_w, img_h, coord_mode)
+                    return decode_point(float(obj[k][0]), float(obj[k][1]), img_w, img_h, coord_mode)
             for k in ("bbox", "bbox_2d", "box"):
                 if k in obj and isinstance(obj[k], list) and len(obj[k]) == 4:
                     x1, y1, x2, y2 = [float(v) for v in obj[k]]
-                    return _normalize_point((x1 + x2) / 2.0, (y1 + y2) / 2.0, img_w, img_h, coord_mode)
+                    # Validate both corners before averaging so out-of-range boxes aren't masked
+                    c1 = decode_point(x1, y1, img_w, img_h, coord_mode)
+                    c2 = decode_point(x2, y2, img_w, img_h, coord_mode)
+                    if c1.status != "point" or c2.status != "point":
+                        return ParsedPrediction(status="out_of_range", raw_coords=((x1 + x2) / 2.0, (y1 + y2) / 2.0))
+                    return decode_point((x1 + x2) / 2.0, (y1 + y2) / 2.0, img_w, img_h, coord_mode)
             # Single string value containing "x, y" (e.g. UI-TARS '{"x": "1224,28"}' or '{"v": "466, 299"}')
             for val in obj.values():
                 if isinstance(val, str):
-                    m_pair = re.match(r"^\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*$", val)
+                    m_pair = re.match(r"^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$", val)
                     if m_pair:
-                        return _normalize_point(float(m_pair.group(1)), float(m_pair.group(2)), img_w, img_h, coord_mode)
+                        return decode_point(float(m_pair.group(1)), float(m_pair.group(2)), img_w, img_h, coord_mode)
         except Exception:
+            if re.search(r'"found"\s*:\s*false', blob, re.IGNORECASE):
+                return ParsedPrediction(status="absent")
             # Malformed JSON missing "y" key (e.g. Qwen3-VL-4B '{"x": 888, 32}')
-            m_xy_short = re.search(r'"x"\s*:\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*\}', blob)
+            m_xy_short = re.search(r'"x"\s*:\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*\}', blob)
             if m_xy_short:
-                return _normalize_point(
+                return decode_point(
                     float(m_xy_short.group(1)), float(m_xy_short.group(2)), img_w, img_h, coord_mode
                 )
             continue
 
     # 2. UI-TARS style: click(start_box='(123,456)') or point=(123, 456)
     m_tars = re.search(
-        r"(?:start_box|point)\s*=\s*['\"]?\s*[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]",
+        r"(?:start_box|point)\s*=\s*['\"]?\s*[\[(]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[\])]",
         text,
     )
     if m_tars:
-        return _normalize_point(float(m_tars.group(1)), float(m_tars.group(2)), img_w, img_h, coord_mode)
+        return decode_point(float(m_tars.group(1)), float(m_tars.group(2)), img_w, img_h, coord_mode)
 
     # 3. 4-number bbox [x1, y1, x2, y2]
     m4 = re.search(
-        r"[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]",
+        r"[\[(]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[\])]",
         text,
     )
     if m4:
         x1, y1, x2, y2 = [float(m4.group(i)) for i in range(1, 5)]
-        return _normalize_point((x1 + x2) / 2.0, (y1 + y2) / 2.0, img_w, img_h, coord_mode)
+        c1 = decode_point(x1, y1, img_w, img_h, coord_mode)
+        c2 = decode_point(x2, y2, img_w, img_h, coord_mode)
+        if c1.status != "point" or c2.status != "point":
+            return ParsedPrediction(status="out_of_range", raw_coords=((x1 + x2) / 2.0, (y1 + y2) / 2.0))
+        return decode_point((x1 + x2) / 2.0, (y1 + y2) / 2.0, img_w, img_h, coord_mode)
 
     # 4. 2-number point (x, y)
-    m2 = re.search(r"[\[(]\s*(\d+(?:\.\d+)?)\s*,\s*(\d+(?:\.\d+)?)\s*[\])]", text)
+    m2 = re.search(r"[\[(]\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*[\])]", text)
     if m2:
-        return _normalize_point(float(m2.group(1)), float(m2.group(2)), img_w, img_h, coord_mode)
+        return decode_point(float(m2.group(1)), float(m2.group(2)), img_w, img_h, coord_mode)
 
-    return None
+    # 5. Plain-text abstention (null / none / not found)
+    if _is_abstention_text(text):
+        return ParsedPrediction(status="absent")
+
+    return ParsedPrediction(status="unparsed")
 
 
 def score_prediction(
-    pred_xy_local: tuple[float, float] | None,
-    bbox: dict[str, int],
+    parsed: ParsedPrediction,
+    bbox: dict[str, int] | None,
+    expected_present: bool = True,
     crop_offset: tuple[int, int] = (0, 0),
 ) -> dict[str, Any]:
-    """Translate crop-local prediction to full-frame screen coordinates and score against bbox."""
+    """
+    Score a parsed prediction:
+      - If expected_present is False: score abstention (correct iff status == 'absent').
+      - If expected_present is True: translate crop-local prediction to full-frame screen
+        coordinates and check hitbox containment + center pixel error.
+    """
+    if not expected_present:
+        pred_screen_xy = (
+            [round(parsed.point[0] + crop_offset[0], 1), round(parsed.point[1] + crop_offset[1], 1)]
+            if parsed.point is not None
+            else None
+        )
+        return {
+            "expected_present": False,
+            "parse_status": parsed.status,
+            "parsed": parsed.status in ("point", "absent"),
+            "out_of_range": parsed.status == "out_of_range",
+            "hit": None,
+            "abstention_correct": parsed.status == "absent",
+            "pixel_error": None,
+            "pred_screen_xy": pred_screen_xy,
+            "target_center": None,
+        }
+
+    assert bbox is not None, "Present-target case must have a non-null bbox"
     x1, y1 = bbox["x"], bbox["y"]
     x2, y2 = x1 + bbox["w"], y1 + bbox["h"]
     cx, cy = x1 + bbox["w"] / 2.0, y1 + bbox["h"] / 2.0
-    if pred_xy_local is None:
+    if parsed.status != "point" or parsed.point is None:
         return {
-            "parsed": False,
+            "expected_present": True,
+            "parse_status": parsed.status,
+            "parsed": parsed.status == "absent",
+            "out_of_range": parsed.status == "out_of_range",
             "hit": False,
+            "abstention_correct": None,
             "pixel_error": None,
             "pred_screen_xy": None,
             "target_center": [round(cx, 1), round(cy, 1)],
         }
-    px = pred_xy_local[0] + crop_offset[0]
-    py = pred_xy_local[1] + crop_offset[1]
+    px = parsed.point[0] + crop_offset[0]
+    py = parsed.point[1] + crop_offset[1]
     hit = (x1 <= px <= x2) and (y1 <= py <= y2)
     err = math.hypot(px - cx, py - cy)
     return {
+        "expected_present": True,
+        "parse_status": "point",
         "parsed": True,
+        "out_of_range": False,
         "hit": hit,
+        "abstention_correct": None,
         "pixel_error": round(err, 2),
         "pred_screen_xy": [round(px, 1), round(py, 1)],
         "target_center": [round(cx, 1), round(cy, 1)],
@@ -578,30 +690,72 @@ def cleanup_model_cache(spec: ModelSpec, backend: str) -> str:
 # ---------------------------------------------------------------------------
 
 def verify_scoring_math() -> None:
-    """Unit-check parser formats and dirty-rect crop offset translation."""
+    """Unit-check parser formats, out-of-range rejection, abstention scoring, and crop offset translation."""
     # 1. Exact JSON pixel coordinates
-    pt = parse_predicted_point('{"x": 100, "y": 50}', 400, 300, "auto")
-    assert pt == (100.0, 50.0), f"JSON parse failed: {pt}"
+    p1 = parse_predicted_point('{"x": 100, "y": 50}', 400, 300, "auto")
+    assert p1.status == "point" and p1.point == (100.0, 50.0), f"JSON parse failed: {p1}"
     # 2. UI-TARS click syntax
-    pt2 = parse_predicted_point("Action: click(start_box='(210, 145)')", 1280, 800, "auto")
-    assert pt2 == (210.0, 145.0), f"UI-TARS parse failed: {pt2}"
+    p2 = parse_predicted_point("Action: click(start_box='(210, 145)')", 1280, 800, "pixels")
+    assert p2.status == "point" and p2.point == (210.0, 145.0), f"UI-TARS parse failed: {p2}"
     # 3. 0..1000 normalized coordinates
-    pt3 = parse_predicted_point('{"bbox_2d": [500, 500, 500, 500]}', 1280, 800, "norm1000")
-    assert pt3 == (640.0, 400.0), f"norm1000 parse failed: {pt3}"
-    # 4. Crop offset translation (Case 9 style)
-    sc = score_prediction((178.0, 244.0), {"x": 1042, "y": 702, "w": 192, "h": 40}, crop_offset=(864, 458))
+    p3 = parse_predicted_point('{"bbox_2d": [500, 500, 500, 500]}', 1280, 800, "norm1000")
+    assert p3.status == "point" and p3.point == (640.0, 400.0), f"norm1000 parse failed: {p3}"
+    # 4. Out-of-range rejection (never clamp!)
+    oor_norm_hi = parse_predicted_point('{"x": 1050, "y": 500}', 1280, 800, "norm1000")
+    assert oor_norm_hi.status == "out_of_range" and oor_norm_hi.point is None, f"norm1000 hi OOR failed: {oor_norm_hi}"
+    oor_norm_lo = parse_predicted_point('{"x": -5, "y": 500}', 1280, 800, "norm1000")
+    assert oor_norm_lo.status == "out_of_range" and oor_norm_lo.point is None, f"norm1000 lo OOR failed: {oor_norm_lo}"
+    oor_px_hi = parse_predicted_point('{"x": 1300, "y": 400}', 1280, 800, "pixels")
+    assert oor_px_hi.status == "out_of_range" and oor_px_hi.point is None, f"pixels hi OOR failed: {oor_px_hi}"
+    oor_px_lo = parse_predicted_point("(-10, 200)", 1280, 800, "pixels")
+    assert oor_px_lo.status == "out_of_range" and oor_px_lo.point is None, f"pixels lo OOR failed: {oor_px_lo}"
+    # 5. Abstention parsing
+    for abst_txt in ('{"found": false}', '{"x": null, "y": null}', "null", "None"):
+        pa = parse_predicted_point(abst_txt, 1280, 800, "norm1000")
+        assert pa.status == "absent" and pa.point is None, f"Abstention parse failed for {abst_txt!r}: {pa}"
+    # 6. Abstention scoring
+    sc_abs_ok = score_prediction(ParsedPrediction(status="absent"), None, expected_present=False)
+    assert sc_abs_ok["abstention_correct"] is True and sc_abs_ok["hit"] is None, f"Abstention OK failed: {sc_abs_ok}"
+    sc_abs_hal = score_prediction(ParsedPrediction(status="point", point=(500.0, 400.0)), None, expected_present=False)
+    assert sc_abs_hal["abstention_correct"] is False, f"Abstention hallucination failed: {sc_abs_hal}"
+    sc_abs_oor = score_prediction(ParsedPrediction(status="out_of_range"), None, expected_present=False)
+    assert sc_abs_oor["abstention_correct"] is False and sc_abs_oor["out_of_range"] is True
+    # 7. Crop offset translation (Case 9 style)
+    sc = score_prediction(
+        ParsedPrediction(status="point", point=(178.0, 244.0)),
+        {"x": 1042, "y": 702, "w": 192, "h": 40},
+        expected_present=True,
+        crop_offset=(864, 458),
+    )
     assert sc["hit"] is True and sc["pred_screen_xy"] == [1042.0, 702.0], f"Crop offset scoring failed: {sc}"
 
 
-def run_dry_case(case: dict[str, Any], mode: str, model_key: str) -> tuple[str, float, float]:
-    """Deterministic zero-download synthetic response verifying exact crop-offset translation."""
+def run_dry_case(
+    case: dict[str, Any],
+    mode: str,
+    model_key: str,
+    coord_mode: str,
+    img_w: int,
+    img_h: int,
+) -> tuple[str, float, float]:
+    """Deterministic zero-download synthetic oracle verifying crop-offset, coord decoding, and abstention."""
+    if not case.get("expected_present", True):
+        return json.dumps({"found": False}), 0.1, 0.2
+
     if mode == "crop":
         tb = case["crop_target_bbox"]
-        cx = int(round(tb["x"] + tb["w"] / 2.0))
-        cy = int(round(tb["y"] + tb["h"] / 2.0))
+        cx_px = tb["x"] + tb["w"] / 2.0
+        cy_px = tb["y"] + tb["h"] / 2.0
     else:
-        cx = int(round(case["center"][0]))
-        cy = int(round(case["center"][1]))
+        cx_px = float(case["center"][0])
+        cy_px = float(case["center"][1])
+
+    if coord_mode == "norm1000":
+        cx = int(round(cx_px / img_w * 1000.0))
+        cy = int(round(cy_px / img_h * 1000.0))
+    else:
+        cx = int(round(cx_px))
+        cy = int(round(cy_px))
 
     # Return exact ground-truth center in JSON (and test UI-TARS syntax for ui-tars-1.5-7b)
     if model_key == "ui-tars-1.5-7b":
@@ -614,6 +768,67 @@ def run_dry_case(case: dict[str, Any], mode: str, model_key: str) -> tuple[str, 
 # ---------------------------------------------------------------------------
 # Benchmark Runner & Leaderboard Formatting
 # ---------------------------------------------------------------------------
+
+def summarize_case_results(
+    label: str,
+    backend: str,
+    model_id: str,
+    mode: str,
+    dry_run: bool,
+    case_results: list[dict[str, Any]],
+    peak_rss_gb: float,
+    peak_metal_gb: float | None,
+    swap_delta_mb: float | None,
+    load_s: float | None = None,
+) -> dict[str, Any]:
+    present_cases = [r for r in case_results if r.get("expected_present", True)]
+    absent_cases = [r for r in case_results if not r.get("expected_present", True)]
+
+    hits = sum(1 for r in present_cases if r["hit"] is True)
+    num_present = len(present_cases)
+    abstentions_correct = sum(1 for r in absent_cases if r["abstention_correct"] is True)
+    num_absent = len(absent_cases)
+    out_of_range_count = sum(1 for r in case_results if r.get("out_of_range"))
+    parsed = sum(1 for r in case_results if r["parsed"])
+    errs = [r["pixel_error"] for r in present_cases if r["pixel_error"] is not None]
+    ttfts = [r["ttft_ms"] for r in case_results if not r["error"]]
+    totals = [r["total_ms"] for r in case_results if not r["error"]]
+
+    summary: dict[str, Any] = {
+        "model": label,
+        "backend": backend,
+        "model_id": model_id,
+        "mode": mode,
+        "dry_run": dry_run,
+    }
+    if load_s is not None:
+        summary["load_s"] = load_s
+    summary.update(
+        {
+            "num_cases": len(case_results),
+            "num_present": num_present,
+            "hits": hits,
+            "hitbox_accuracy_pct": round(hits / num_present * 100.0, 1) if num_present else 0.0,
+            "num_absent": num_absent,
+            "abstentions_correct": abstentions_correct,
+            "abstention_accuracy_pct": (
+                round(abstentions_correct / num_absent * 100.0, 1) if num_absent else None
+            ),
+            "out_of_range_count": out_of_range_count,
+            "parse_rate_pct": round(parsed / len(case_results) * 100.0, 1) if case_results else 0.0,
+            "mean_pixel_error_px": round(statistics.mean(errs), 2) if errs else None,
+            "median_ttft_ms": round(statistics.median(ttfts), 1) if ttfts else None,
+            "median_total_ms": round(statistics.median(totals), 1) if totals else None,
+            "mean_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
+            "mean_total_ms": round(statistics.mean(totals), 1) if totals else None,
+            "peak_rss_gb": round(peak_rss_gb, 3),
+            "peak_metal_gb": round(peak_metal_gb, 3) if peak_metal_gb is not None else None,
+            "swap_delta_mb": swap_delta_mb,
+            "cases": case_results,
+        }
+    )
+    return summary
+
 
 def run_model_benchmark(
     label: str,
@@ -644,6 +859,8 @@ def run_model_benchmark(
             img_b64, img_w, img_h, img_bytes = encode_image_b64(img_path)
             prompt = build_grounding_prompt(c["prompt"], img_w, img_h)
             crop_offset = (c["dirty_rect"]["x"], c["dirty_rect"]["y"]) if mode == "crop" else (0, 0)
+            expected_present = c.get("expected_present", True)
+            target_bbox = c.get("target_bbox", c.get("bbox"))
 
             error_msg: str | None = None
             raw_text = ""
@@ -652,7 +869,7 @@ def run_model_benchmark(
 
             try:
                 if dry_run:
-                    raw_text, ttft_ms, total_ms = run_dry_case(c, mode, label)
+                    raw_text, ttft_ms, total_ms = run_dry_case(c, mode, label, coord_mode, img_w, img_h)
                 elif backend == "mlx":
                     raw_text, ttft_ms, total_ms = call_openai_compat_stream(
                         mlx_base_url, model_id, prompt, img_b64
@@ -680,8 +897,17 @@ def run_model_benchmark(
             rss_now = sample_backend_rss_gb(backend, server_pid)
             peak_rss_gb = max(peak_rss_gb, rss_now)
 
-            pred_local = parse_predicted_point(raw_text, img_w, img_h, coord_mode) if not error_msg else None
-            scored = score_prediction(pred_local, c["bbox"], crop_offset=crop_offset)
+            parsed_pred = (
+                parse_predicted_point(raw_text, img_w, img_h, coord_mode)
+                if not error_msg
+                else ParsedPrediction(status="unparsed")
+            )
+            scored = score_prediction(
+                parsed_pred,
+                target_bbox,
+                expected_present=expected_present,
+                crop_offset=crop_offset,
+            )
 
             case_results.append(
                 {
@@ -706,32 +932,18 @@ def run_model_benchmark(
             else None
         )
 
-        hits = sum(1 for r in case_results if r["hit"])
-        parsed = sum(1 for r in case_results if r["parsed"])
-        errs = [r["pixel_error"] for r in case_results if r["pixel_error"] is not None]
-        ttfts = [r["ttft_ms"] for r in case_results if not r["error"]]
-        totals = [r["total_ms"] for r in case_results if not r["error"]]
-
         summaries.append(
-            {
-                "model": label,
-                "backend": backend,
-                "model_id": model_id,
-                "mode": mode,
-                "dry_run": dry_run,
-                "num_cases": len(case_results),
-                "hits": hits,
-                "hitbox_accuracy_pct": round(hits / len(case_results) * 100.0, 1) if case_results else 0.0,
-                "parse_rate_pct": round(parsed / len(case_results) * 100.0, 1) if case_results else 0.0,
-                "mean_pixel_error_px": round(statistics.mean(errs), 2) if errs else None,
-                "median_ttft_ms": round(statistics.median(ttfts), 1) if ttfts else None,
-                "median_total_ms": round(statistics.median(totals), 1) if totals else None,
-                "mean_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
-                "mean_total_ms": round(statistics.mean(totals), 1) if totals else None,
-                "peak_rss_gb": round(peak_rss_gb, 3),
-                "swap_delta_mb": swap_delta_mb,
-                "cases": case_results,
-            }
+            summarize_case_results(
+                label=label,
+                backend=backend,
+                model_id=model_id,
+                mode=mode,
+                dry_run=dry_run,
+                case_results=case_results,
+                peak_rss_gb=peak_rss_gb,
+                peak_metal_gb=None,
+                swap_delta_mb=swap_delta_mb,
+            )
         )
 
     return summaries
@@ -761,10 +973,8 @@ def run_mlx_direct_worker(
     summaries: list[dict[str, Any]] = []
     for mode in modes:
         mx.reset_peak_memory()
-        peak_rss_gb = max(
-            sample_backend_rss_gb("self"),
-            round(mx.get_peak_memory() / (1024**3), 3),
-        )
+        # Keep Process RSS (psutil) and MLX Metal Peak Memory strictly separate
+        peak_rss_gb = sample_backend_rss_gb("self")
         peak_metal_gb = round(mx.get_peak_memory() / (1024**3), 3)
         case_results: list[dict[str, Any]] = []
 
@@ -779,6 +989,8 @@ def run_mlx_direct_worker(
             img_bytes = img_path.stat().st_size
             prompt_text = build_grounding_prompt(c["prompt"], img_w, img_h)
             crop_offset = (c["dirty_rect"]["x"], c["dirty_rect"]["y"]) if mode == "crop" else (0, 0)
+            expected_present = c.get("expected_present", True)
+            target_bbox = c.get("target_bbox", c.get("bbox"))
 
             error_msg: str | None = None
             raw_text = ""
@@ -819,15 +1031,29 @@ def run_mlx_direct_worker(
 
             rss_now = sample_backend_rss_gb("self")
             metal_now = round(mx.get_peak_memory() / (1024**3), 3)
+            peak_rss_gb = max(peak_rss_gb, rss_now)
             peak_metal_gb = max(peak_metal_gb, metal_now)
-            peak_rss_gb = max(peak_rss_gb, rss_now, metal_now)
 
-            pred_local = parse_predicted_point(raw_text, img_w, img_h, coord_mode) if not error_msg else None
-            scored = score_prediction(pred_local, c["bbox"], crop_offset=crop_offset)
+            parsed_pred = (
+                parse_predicted_point(raw_text, img_w, img_h, coord_mode)
+                if not error_msg
+                else ParsedPrediction(status="unparsed")
+            )
+            scored = score_prediction(
+                parsed_pred,
+                target_bbox,
+                expected_present=expected_present,
+                crop_offset=crop_offset,
+            )
 
+            outcome = (
+                f"hit={scored['hit']} err={scored['pixel_error']}px"
+                if expected_present
+                else f"abstain_ok={scored['abstention_correct']}"
+            )
             print(
                 f"  [{label}][{mode}][{idx:02d}/{len(cases)}] {c['id']}: "
-                f"hit={scored['hit']} err={scored['pixel_error']}px "
+                f"{outcome} status={scored['parse_status']} "
                 f"ttft={ttft_ms}ms tot={total_ms}ms raw={raw_text[:80]!r}",
                 flush=True,
             )
@@ -856,34 +1082,19 @@ def run_mlx_direct_worker(
             else None
         )
 
-        hits = sum(1 for r in case_results if r["hit"])
-        parsed = sum(1 for r in case_results if r["parsed"])
-        errs = [r["pixel_error"] for r in case_results if r["pixel_error"] is not None]
-        ttfts = [r["ttft_ms"] for r in case_results if not r["error"]]
-        totals = [r["total_ms"] for r in case_results if not r["error"]]
-
         summaries.append(
-            {
-                "model": label,
-                "backend": "mlx-direct",
-                "model_id": model_id,
-                "mode": mode,
-                "dry_run": False,
-                "load_s": load_s,
-                "num_cases": len(case_results),
-                "hits": hits,
-                "hitbox_accuracy_pct": round(hits / len(case_results) * 100.0, 1) if case_results else 0.0,
-                "parse_rate_pct": round(parsed / len(case_results) * 100.0, 1) if case_results else 0.0,
-                "mean_pixel_error_px": round(statistics.mean(errs), 2) if errs else None,
-                "median_ttft_ms": round(statistics.median(ttfts), 1) if ttfts else None,
-                "median_total_ms": round(statistics.median(totals), 1) if totals else None,
-                "mean_ttft_ms": round(statistics.mean(ttfts), 1) if ttfts else None,
-                "mean_total_ms": round(statistics.mean(totals), 1) if totals else None,
-                "peak_rss_gb": round(peak_rss_gb, 3),
-                "peak_metal_gb": round(peak_metal_gb, 3),
-                "swap_delta_mb": swap_delta_mb,
-                "cases": case_results,
-            }
+            summarize_case_results(
+                label=label,
+                backend="mlx-direct",
+                model_id=model_id,
+                mode=mode,
+                dry_run=False,
+                case_results=case_results,
+                peak_rss_gb=peak_rss_gb,
+                peak_metal_gb=peak_metal_gb,
+                swap_delta_mb=swap_delta_mb,
+                load_s=load_s,
+            )
         )
 
     return summaries
@@ -892,27 +1103,35 @@ def run_mlx_direct_worker(
 def render_markdown_leaderboard(summaries: list[dict[str, Any]], dry_run: bool) -> str:
     tag = " *(DRY-RUN VERIFICATION — SYNTHETIC ORACLE)*" if dry_run else ""
     lines = [
-        f"# OpenDive 10-Case macOS GUI Grounding Leaderboard{tag}",
+        f"# OpenDive 12-Case macOS GUI Grounding Leaderboard{tag}",
         "",
-        "| Model | Backend | Mode | Hitbox Acc | Mean Px Err | Median TTFT | Median Total | Peak RSS | Swap Delta |",
-        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
+        "| Model | Backend | Mode | Hitbox Acc | Abstention Acc | Out-of-Range | Mean Px Err | Median TTFT | Median Total | Peak RSS | Peak Metal | Swap Delta |",
+        "| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |",
     ]
     for s in summaries:
         if s.get("error"):
             lines.append(
-                f"| `{s['model']}` | `{s['backend']}` | `{s['mode']}` | **ERROR** | — | — | — | — | — |"
+                f"| `{s['model']}` | `{s['backend']}` | `{s['mode']}` | **ERROR** | — | — | — | — | — | — | — | — |"
             )
             continue
-        acc = f"{s['hitbox_accuracy_pct']:.1f}% ({s['hits']}/{s['num_cases']})"
+        num_present = s.get("num_present", s["num_cases"])
+        acc = f"{s['hitbox_accuracy_pct']:.1f}% ({s['hits']}/{num_present})"
+        num_absent = s.get("num_absent", 0)
+        if num_absent and s.get("abstention_accuracy_pct") is not None:
+            abst = f"{s['abstention_accuracy_pct']:.1f}% ({s['abstentions_correct']}/{num_absent})"
+        else:
+            abst = "—"
+        oor = str(s.get("out_of_range_count", 0))
         px = f"{s['mean_pixel_error_px']:.1f} px" if s["mean_pixel_error_px"] is not None else "—"
         med_ttft = s.get("median_ttft_ms", s.get("mean_ttft_ms"))
         med_tot = s.get("median_total_ms", s.get("mean_total_ms"))
         ttft = f"{med_ttft:.1f} ms" if med_ttft is not None else "—"
         tot = f"{med_tot:.1f} ms" if med_tot is not None else "—"
         rss = f"{s['peak_rss_gb']:.2f} GB"
+        metal = f"{s['peak_metal_gb']:.2f} GB" if s.get("peak_metal_gb") is not None else "—"
         swp = f"{s['swap_delta_mb']:+.1f} MB" if s["swap_delta_mb"] is not None else "N/A"
         lines.append(
-            f"| `{s['model']}` | `{s['backend']}` | `{s['mode']}` | **{acc}** | {px} | {ttft} | {tot} | {rss} | {swp} |"
+            f"| `{s['model']}` | `{s['backend']}` | `{s['mode']}` | **{acc}** | {abst} | {oor} | {px} | {ttft} | {tot} | {rss} | {metal} | {swp} |"
         )
     lines.append("")
     return "\n".join(lines)
@@ -984,18 +1203,30 @@ def main() -> None:
         help="Purge cached model weights from HuggingFace hub / Ollama after each model finishes.",
     )
     parser.add_argument(
+        "--out-dir",
+        type=Path,
+        default=None,
+        help=f"Directory to write benchmark_results.json and leaderboard.md (default: {DEFAULT_RESULTS_DIR}).",
+    )
+    parser.add_argument(
         "--output-json",
         type=Path,
-        default=DEFAULT_RESULTS_DIR / "benchmark_results.json",
-        help="Path to write JSON results.",
+        default=None,
+        help="Explicit path to write JSON results (overrides --out-dir).",
     )
     parser.add_argument(
         "--output-md",
         type=Path,
-        default=DEFAULT_RESULTS_DIR / "leaderboard.md",
-        help="Path to write Markdown leaderboard.",
+        default=None,
+        help="Explicit path to write Markdown leaderboard (overrides --out-dir).",
     )
     args = parser.parse_args()
+
+    out_dir = args.out_dir or DEFAULT_RESULTS_DIR
+    if args.output_json is None:
+        args.output_json = out_dir / "benchmark_results.json"
+    if args.output_md is None:
+        args.output_md = out_dir / "leaderboard.md"
 
     verify_scoring_math()
 
