@@ -193,8 +193,14 @@ public final class HostDispatcher: Sendable {
             let status = inputController.resetOverride()
             return .success(id: request.id, payload: status)
 
+        case RPCMethod.pointerHistory.rawValue:
+            let windowMs = Int64(params["windowMs"]?.intValue ?? 3000)
+            let result = inputController.pointerHistory(windowMs: windowMs)
+            return .success(id: request.id, payload: result)
+
         case RPCMethod.voiceStart.rawValue:
-            let status = voiceEngine.start()
+            let allowCloudSpeech = params["allowCloudSpeech"]?.boolValue ?? false
+            let status = voiceEngine.start(allowCloudSpeech: allowCloudSpeech)
             return .success(id: request.id, payload: status)
 
         case RPCMethod.voiceStop.rawValue:

@@ -127,6 +127,7 @@ public enum RPCMethod: String, Sendable, Codable, CaseIterable {
     case overlayClear = "overlay_clear"
     case overrideStatus = "override_status"
     case resetOverride = "reset_override"
+    case pointerHistory = "pointer_history"
     case voiceStart = "voice_start"
     case voiceStop = "voice_stop"
     case voiceStatus = "voice_status"
@@ -228,6 +229,30 @@ public struct PointDTO: Sendable, Codable, Equatable {
     public init(x: Double, y: Double) {
         self.x = x
         self.y = y
+    }
+}
+
+public struct PointerSample: Sendable, Codable, Equatable {
+    public let x: Double
+    public let y: Double
+    public let timestampMs: Int64
+
+    public init(x: Double, y: Double, timestampMs: Int64) {
+        self.x = x
+        self.y = y
+        self.timestampMs = timestampMs
+    }
+}
+
+public struct PointerHistoryResult: Sendable, Codable, Equatable {
+    public let samples: [PointerSample]
+    public let current: PointDTO
+    public let dwellMs: Int64
+
+    public init(samples: [PointerSample], current: PointDTO, dwellMs: Int64) {
+        self.samples = samples
+        self.current = current
+        self.dwellMs = dwellMs
     }
 }
 

@@ -92,7 +92,8 @@ Response format:
 | `overlay_clear` | — | Clears all overlay primitives. |
 | `override_status` | — | Returns `{overridden, overrideReason?, cancelGeneration, frontmostBundleId?, timestamp?, thresholdPixels, monitorMode, syntheticTagHex}` from the physical-input override & focus monitor. |
 | `reset_override` | — | Clears the `overridden` flag, `overrideReason`, and accumulated distance (`cancelGeneration` remains monotonic). |
-| `voice_start` | — | Starts `AVAudioEngine` 32 ms RMS/ZCR reflex VAD (3-frame = 96 ms onset → `soft_paused`) and on-device `SFSpeechRecognizer` streaming STT (stop/cancel keywords → `aborted`). Gracefully returns permission details if mic/speech access is not granted. |
+| `pointer_history` | `windowMs?` (3000) | Returns `{samples: [{x, y, timestampMs}], current: {x, y}, dwellMs}` from the 128-sample (~30 Hz) pointer trajectory ring buffer (seeded from `CGEvent(source: nil)?.location`), where `dwellMs` is how long the pointer has stayed within 16 px of `current`. |
+| `voice_start` | `allowCloudSpeech?` (false) | Starts `AVAudioEngine` 32 ms RMS/ZCR reflex VAD (3-frame = 96 ms onset → `soft_paused`) and on-device `SFSpeechRecognizer` streaming STT (stop/cancel keywords → `aborted`). Enforces on-device speech by default; refuses to start with an error if on-device recognition is unavailable unless `allowCloudSpeech: true` is passed. Gracefully returns permission details if mic/speech access is not granted. |
 | `voice_stop` | — | Stops audio capture and speech recognition, returning current `VoiceStatus`. |
 | `voice_status` | — | Returns `{running, vadActive, bargeInState, partialTranscript, finalTranscript, lastTranscriptMs, contextualStringsCount, onDeviceRecognition, micPermission, speechPermission, error?}`. |
 | `voice_set_context` | `strings: [String]` | Updates `SFSpeechRecognitionRequest.contextualStrings` (up to 200 deduplicated labels, e.g. live `AXUIElement` button/menu titles) to bias on-device recognition. |

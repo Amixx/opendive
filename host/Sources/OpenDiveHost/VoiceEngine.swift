@@ -91,6 +91,7 @@ public final class VoiceEngine: @unchecked Sendable {
         var lastTranscriptMs: Int64? = nil
         var contextualStrings: [String] = []
         var onDeviceRecognition: Bool = false
+        var allowCloudSpeech: Bool = false
         var lastError: String? = nil
         var consecutiveSpeechFrames: Int = 0
         var consecutiveSilenceFrames: Int = 0
@@ -227,7 +228,7 @@ public final class VoiceEngine: @unchecked Sendable {
         }
     }
 
-    public func start() -> VoiceStatus {
+    public func start(allowCloudSpeech: Bool = false) -> VoiceStatus {
         let micPerm = Self.microphonePermissionStatus()
         let speechPerm = Self.speechPermissionStatus()
 
@@ -272,8 +273,19 @@ public final class VoiceEngine: @unchecked Sendable {
             }
 
             let onDevice = recognizer.supportsOnDeviceRecognition
+            if !onDevice && !allowCloudSpeech {
+                stateLock.withLock { state in
+                    state.running = false
+                    state.onDeviceRecognition = false
+                    state.allowCloudSpeech = false
+                    state.lastError = "On-device speech recognition is unavailable on this Mac/locale. Pass allowCloudSpeech: true to opt into Apple cloud speech."
+                }
+                return
+            }
+
             stateLock.withLock { state in
                 state.onDeviceRecognition = onDevice
+                state.allowCloudSpeech = allowCloudSpeech
                 state.lastError = nil
                 state.vadActive = false
                 state.consecutiveSpeechFrames = 0
@@ -473,12 +485,12 @@ public final class VoiceEngine: @unchecked Sendable {
 
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
-        if recognizer.supportsOnDeviceRecognition {
-            request.requiresOnDeviceRecognition = true
-        }
-        let (contextStrings, taskID) = stateLock.withLock { state -> ([String], UInt64) in
+        let (contextStrings, taskID, allowCloud) = stateLock.withLock { state -> ([String], UInt64, Bool) in
             state.activeTaskID &+= 1
-            return (state.contextualStrings, state.activeTaskID)
+            return (state.contextualStrings, state.activeTaskID, state.allowCloudSpeech)
+        }
+        if recognizer.supportsOnDeviceRecognition || !allowCloud {
+            request.requiresOnDeviceRecognition = true
         }
         if !contextStrings.isEmpty {
             request.contextualStrings = contextStrings

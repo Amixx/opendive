@@ -43,6 +43,45 @@ public struct OverrideStatus: Sendable, Codable {
 public final class InputController: @unchecked Sendable {
     public static let syntheticEventTag: Int64 = 0x4F504456 // "OPDV"
 
+    private struct PointerRingBuffer: Sendable {
+        static let capacity = 128
+        static let minIntervalMs: Int64 = 30
+        static let dwellRadiusPx: Double = 16.0
+
+        private var storage: [PointerSample?] = Array(repeating: nil, count: capacity)
+        private var head: Int = 0
+        private var count: Int = 0
+        private var lastTimestampMs: Int64 = 0
+
+        var isEmpty: Bool { count == 0 }
+
+        mutating func append(x: Double, y: Double, timestampMs: Int64, force: Bool = false) {
+            if !force && count > 0 && (timestampMs - lastTimestampMs) < Self.minIntervalMs {
+                return
+            }
+            storage[head] = PointerSample(x: x, y: y, timestampMs: timestampMs)
+            head = (head + 1) % Self.capacity
+            if count < Self.capacity {
+                count += 1
+            }
+            lastTimestampMs = timestampMs
+        }
+
+        func allOrderedSamples() -> [PointerSample] {
+            guard count > 0 else { return [] }
+            var result: [PointerSample] = []
+            result.reserveCapacity(count)
+            let start = (head - count + Self.capacity) % Self.capacity
+            for i in 0..<count {
+                let idx = (start + i) % Self.capacity
+                if let sample = storage[idx] {
+                    result.append(sample)
+                }
+            }
+            return result
+        }
+    }
+
     private struct OverrideState: Sendable {
         var overridden: Bool = false
         var overrideReason: String? = nil
@@ -54,6 +93,7 @@ public final class InputController: @unchecked Sendable {
         var accumulatedDistance: Double = 0
         var thresholdPixels: Double = 24.0
         var monitorMode: String = "inactive"
+        var pointerRing = PointerRingBuffer()
     }
 
     private let stateLock = OSAllocatedUnfairLock(initialState: OverrideState())
@@ -81,6 +121,18 @@ public final class InputController: @unchecked Sendable {
     public func startOverrideMonitor() {
         let alreadyActive = stateLock.withLock { $0.monitorMode != "inactive" }
         guard !alreadyActive else { return }
+
+        if let initialLoc = CGEvent(source: nil)?.location {
+            let nowMs = Self.nowMs()
+            stateLock.withLock { state in
+                state.pointerRing.append(
+                    x: Double(initialLoc.x),
+                    y: Double(initialLoc.y),
+                    timestampMs: nowMs,
+                    force: state.pointerRing.isEmpty
+                )
+            }
+        }
 
         if workspaceObserver == nil {
             let currentBundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
@@ -232,7 +284,9 @@ public final class InputController: @unchecked Sendable {
     }
 
     private func recordPhysicalMouseSample(point: CGPoint) {
+        let nowMs = Self.nowMs()
         stateLock.withLock { state in
+            state.pointerRing.append(x: Double(point.x), y: Double(point.y), timestampMs: nowMs)
             if let prev = state.lastPoint {
                 let dx = Double(point.x - prev.x)
                 let dy = Double(point.y - prev.y)
@@ -311,6 +365,54 @@ public final class InputController: @unchecked Sendable {
                 timestamp: state.lastOverrideTimestamp,
                 thresholdPixels: state.thresholdPixels,
                 monitorMode: state.monitorMode
+            )
+        }
+    }
+
+    public func pointerHistory(windowMs: Int64 = 3000) -> PointerHistoryResult {
+        let nowMs = Self.nowMs()
+        let clampedWindowMs = max(0, windowMs)
+        let cutoffMs = nowMs - clampedWindowMs
+        let liveLocation = CGEvent(source: nil)?.location
+
+        return stateLock.withLock { state in
+            if let liveLocation {
+                state.pointerRing.append(
+                    x: Double(liveLocation.x),
+                    y: Double(liveLocation.y),
+                    timestampMs: nowMs,
+                    force: state.pointerRing.isEmpty
+                )
+            }
+
+            let allSamples = state.pointerRing.allOrderedSamples()
+            let current: PointDTO
+            if let liveLocation {
+                current = PointDTO(x: Double(liveLocation.x), y: Double(liveLocation.y))
+            } else if let latest = allSamples.last {
+                current = PointDTO(x: latest.x, y: latest.y)
+            } else {
+                current = PointDTO(x: 0, y: 0)
+            }
+
+            let dwellRadiusSq = PointerRingBuffer.dwellRadiusPx * PointerRingBuffer.dwellRadiusPx
+            var dwellStartMs = nowMs
+            for sample in allSamples.reversed() {
+                let dx = sample.x - current.x
+                let dy = sample.y - current.y
+                if (dx * dx + dy * dy) <= dwellRadiusSq {
+                    dwellStartMs = sample.timestampMs
+                } else {
+                    break
+                }
+            }
+            let dwellMs = max(0, nowMs - dwellStartMs)
+            let windowSamples = allSamples.filter { $0.timestampMs >= cutoffMs }
+
+            return PointerHistoryResult(
+                samples: windowSamples,
+                current: current,
+                dwellMs: dwellMs
             )
         }
     }
@@ -696,6 +798,10 @@ public final class InputController: @unchecked Sendable {
             "left": 123, "right": 124, "down": 125, "up": 126
         ]
         return map[key]
+    }
+
+    private static func nowMs() -> Int64 {
+        Int64(Date().timeIntervalSince1970 * 1000.0)
     }
 
     private static func elapsedMs(since startNs: UInt64) -> Double {
