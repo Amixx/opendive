@@ -145,9 +145,14 @@ def run(
         ..., help="Natural-language GUI instruction to execute."
     ),
     mode: Literal["ax", "local", "remote", "hybrid"] = typer.Option(
-        "hybrid",
+        "local",
         "--mode",
-        help="Execution mode: ax | local | remote | hybrid.",
+        help="Execution mode: ax | local | remote | hybrid (default: local/offline).",
+    ),
+    allow_cloud: bool = typer.Option(
+        False,
+        "--allow-cloud",
+        help="Explicit opt-in required before sending screen/AX context to a remote VLM.",
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Plan and draw overlays without sending input events."
@@ -173,7 +178,14 @@ def run(
             transport="openai_server", model=local_model, base_url=local_url
         )
         remote_vlm = RemoteVLMProvider()
-        remote_provider = remote_vlm if remote_vlm.is_configured else None
+        remote_provider = (
+            remote_vlm if (allow_cloud and remote_vlm.is_configured) else None
+        )
+        if mode == "remote" and not allow_cloud:
+            console.print(
+                "[red]Refusing cloud egress without explicit --allow-cloud flag.[/red]"
+            )
+            raise typer.Exit(code=2)
 
         def _confirm(action: Action, verdict: SafetyVerdict) -> bool:
             console.print(
@@ -382,7 +394,14 @@ def bench(
 @app.command()
 def listen(
     mode: Literal["ax", "local", "remote", "hybrid"] = typer.Option(
-        "hybrid", "--mode", help="Execution mode for spoken commands."
+        "local",
+        "--mode",
+        help="Execution mode for spoken commands (default: local/offline).",
+    ),
+    allow_cloud: bool = typer.Option(
+        False,
+        "--allow-cloud",
+        help="Explicit opt-in required before sending screen/AX context to a remote VLM.",
     ),
     dry_run: bool = typer.Option(
         False, "--dry-run", help="Plan and draw overlays without injecting input."
@@ -411,9 +430,18 @@ def listen(
         remote_candidate = RemoteVLMProvider()
         remote_vlm = (
             remote_candidate
-            if mode in ("remote", "hybrid") and remote_candidate.is_configured
+            if (
+                allow_cloud
+                and mode in ("remote", "hybrid")
+                and remote_candidate.is_configured
+            )
             else None
         )
+        if mode == "remote" and not allow_cloud:
+            console.print(
+                "[red]Refusing cloud egress without explicit --allow-cloud flag.[/red]"
+            )
+            raise typer.Exit(code=2)
         loop = AgentLoop(
             host,
             local_vlm=local_vlm,

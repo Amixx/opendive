@@ -296,6 +296,14 @@ class AXGrounder(GrounderProvider):
                 latency_ms=elapsed_ms,
             )
 
+        # 0. Reject negated, prohibitive, or stop/control utterances — never ground them as actions
+        if re.match(
+            r"^\s*(?:do\s+not|don['’]?t|never|stop|cancel|wait|hold\s+on|abort|no\b)",
+            text,
+            re.IGNORECASE,
+        ):
+            return None
+
         # 2. Direct type command: "type hello world"
         type_m = _TYPE_CMD_RE.match(text)
         if type_m:

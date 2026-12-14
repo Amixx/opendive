@@ -59,8 +59,7 @@ class VoiceSession:
         self.on_partial = on_partial
         self.on_utterance = on_utterance
         self.on_result = on_result
-        self._last_final_ts: float = 0.0
-        self._last_final_text: str = ""
+        self._last_final_id: int = 0
         self._last_partial: str = ""
         self._last_context_app: str = ""
 
@@ -76,24 +75,31 @@ class VoiceSession:
         return labels
 
     async def poll_once(self) -> LoopResult | None:
-        """Poll `voice_status` once and execute a newly finalized utterance if present."""
+        """Poll `voice_status` once and execute a newly finalized utterance if present.
+
+        Only a strictly newer `finalUtteranceId` authorizes new work; partials,
+        timestamp bumps, and active `aborted` barge-in states never replay an old final.
+        """
         status = await self.host.voice_status()
+        barge_in_state = str(status.get("bargeInState") or "none")
         partial = str(status.get("partialTranscript") or "").strip()
         if partial and partial != self._last_partial:
             self._last_partial = partial
             if self.on_partial is not None:
                 self.on_partial(partial)
 
-        final_text = str(status.get("finalTranscript") or "").strip()
-        last_ts = float(status.get("lastTranscriptMs") or 0.0)
-        is_new_final = len(final_text) >= self.config.min_utterance_chars and (
-            last_ts > self._last_final_ts or final_text != self._last_final_text
-        )
-        if not is_new_final:
+        if barge_in_state == "aborted":
             return None
 
-        self._last_final_ts = last_ts
-        self._last_final_text = final_text
+        utterance_id = int(status.get("finalUtteranceId") or 0)
+        final_text = str(status.get("finalTranscript") or "").strip()
+        if (
+            utterance_id <= self._last_final_id
+            or len(final_text) < self.config.min_utterance_chars
+        ):
+            return None
+
+        self._last_final_id = utterance_id
         self._last_partial = ""
 
         if self.on_utterance is not None:

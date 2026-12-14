@@ -105,7 +105,7 @@ class AgentLoop:
             if state != "soft_paused":
                 return None
             if waited >= self.config.barge_in_soft_pause_timeout_s:
-                return None
+                return "voice_barge_in:soft_pause_timeout"
             await asyncio.sleep(self.config.barge_in_poll_interval_s)
             waited += self.config.barge_in_poll_interval_s
 
@@ -215,24 +215,31 @@ class AgentLoop:
             duration_ms=self.config.highlight_duration_ms,
         )
 
-    async def _execute_action(self, action: Action) -> None:
+    async def _execute_action(self, action: Action) -> dict[str, object]:
         if isinstance(action, ClickAction):
-            await self.host.click(action.x, action.y, button=action.button)
-        elif isinstance(action, DoubleClickAction):
-            await self.host.double_click(action.x, action.y)
-        elif isinstance(action, TypeTextAction):
-            await self.host.type_text(action.text)
+            return await self.host.click(action.x, action.y, button=action.button)
+        if isinstance(action, DoubleClickAction):
+            return await self.host.double_click(action.x, action.y)
+        if isinstance(action, TypeTextAction):
+            res = await self.host.type_text(action.text)
+            if res.get("ok") is False:
+                return res
             if action.submit:
-                await self.host.hotkey(["return"])
-        elif isinstance(action, HotkeyAction):
-            await self.host.hotkey(action.keys)
-        elif isinstance(action, ScrollAction):
-            await self.host.scroll(action.x, action.y, dx=action.dx, dy=action.dy)
-        elif isinstance(action, CircleAction):
+                return await self.host.hotkey(["return"])
+            return res
+        if isinstance(action, HotkeyAction):
+            return await self.host.hotkey(action.keys)
+        if isinstance(action, ScrollAction):
+            return await self.host.scroll(
+                action.x, action.y, dx=action.dx, dy=action.dy
+            )
+        if isinstance(action, CircleAction):
             # Circle overlay was already drawn; no input event needed
-            return
-        elif isinstance(action, WaitAction):
+            return {"ok": True}
+        if isinstance(action, WaitAction):
             await asyncio.sleep(action.seconds)
+            return {"ok": True}
+        return {"ok": True}
 
     async def run(self, instruction: str) -> LoopResult:
         steps: list[StepTelemetry] = []
@@ -354,9 +361,18 @@ class AgentLoop:
                     actions_executed=executed,
                 )
 
-            # 8. Execute action unless dry_run
+            # 8. Execute action unless dry_run; verify host acknowledgement (`ok != False`)
             if not self.config.dry_run:
-                await self._execute_action(action)
+                ack = await self._execute_action(action)
+                if ack.get("ok") is False:
+                    detail = str(ack.get("detail") or "rejected")
+                    await self.host.overlay_clear()
+                    return LoopResult(
+                        completed=False,
+                        aborted_reason=f"host_rejected:{detail}",
+                        steps=steps,
+                        actions_executed=executed,
+                    )
             executed.append(action)
 
             # Single-step System 1 direct command completes after 1 execution

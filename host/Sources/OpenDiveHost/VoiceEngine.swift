@@ -15,6 +15,8 @@ public struct VoiceStatus: Sendable, Codable {
     public let bargeInState: String
     public let partialTranscript: String
     public let finalTranscript: String
+    public let finalUtteranceId: UInt64
+    public let bargeInGeneration: UInt64
     public let lastTranscriptMs: Int64?
     public let contextualStringsCount: Int
     public let onDeviceRecognition: Bool
@@ -28,6 +30,8 @@ public struct VoiceStatus: Sendable, Codable {
         bargeInState: String,
         partialTranscript: String,
         finalTranscript: String,
+        finalUtteranceId: UInt64,
+        bargeInGeneration: UInt64,
         lastTranscriptMs: Int64?,
         contextualStringsCount: Int,
         onDeviceRecognition: Bool,
@@ -40,6 +44,8 @@ public struct VoiceStatus: Sendable, Codable {
         self.bargeInState = bargeInState
         self.partialTranscript = partialTranscript
         self.finalTranscript = finalTranscript
+        self.finalUtteranceId = finalUtteranceId
+        self.bargeInGeneration = bargeInGeneration
         self.lastTranscriptMs = lastTranscriptMs
         self.contextualStringsCount = contextualStringsCount
         self.onDeviceRecognition = onDeviceRecognition
@@ -80,6 +86,8 @@ public final class VoiceEngine: @unchecked Sendable {
         var bargeInState: BargeInState = .none
         var partialTranscript: String = ""
         var finalTranscript: String = ""
+        var finalUtteranceId: UInt64 = 0
+        var bargeInGeneration: UInt64 = 0
         var lastTranscriptMs: Int64? = nil
         var contextualStrings: [String] = []
         var onDeviceRecognition: Bool = false
@@ -168,6 +176,8 @@ public final class VoiceEngine: @unchecked Sendable {
                 bargeInState: state.bargeInState.rawValue,
                 partialTranscript: state.partialTranscript,
                 finalTranscript: state.finalTranscript,
+                finalUtteranceId: state.finalUtteranceId,
+                bargeInGeneration: state.bargeInGeneration,
                 lastTranscriptMs: state.lastTranscriptMs,
                 contextualStringsCount: state.contextualStrings.count,
                 onDeviceRecognition: state.onDeviceRecognition,
@@ -453,9 +463,16 @@ public final class VoiceEngine: @unchecked Sendable {
                     state.lastTranscriptMs = nowMs
                     if isStop {
                         state.bargeInState = .aborted
+                        state.bargeInGeneration &+= 1
+                        state.partialTranscript = transcript
+                        return
                     }
                     if isFinal {
-                        state.finalTranscript = transcript
+                        let cleaned = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+                        if !cleaned.isEmpty {
+                            state.finalTranscript = cleaned
+                            state.finalUtteranceId &+= 1
+                        }
                         state.partialTranscript = ""
                     } else {
                         state.partialTranscript = transcript

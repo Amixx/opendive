@@ -14,9 +14,6 @@ case "${1:-}" in
     dir="$(dirname "$PRIMARY")/opendive-$name"
     git -C "$PRIMARY" fetch --quiet origin
     git -C "$PRIMARY" worktree add --quiet -b "$name" "$dir" "$from"
-    for f in .env .env.local; do
-      [ -e "$PRIMARY/$f" ] && [ ! -e "$dir/$f" ] && cp "$PRIMARY/$f" "$dir/$f"
-    done
     (cd "$dir/agent" && uv sync --quiet)
     echo "created $dir (branch: $name)"
     ;;

@@ -333,7 +333,10 @@ class MockHostClient(HostClient):
         self.barge_in_sequence: list[str] = []
         self.partial_transcript = ""
         self.final_transcript = ""
+        self.final_utterance_id = 0
+        self.barge_in_generation = 0
         self.last_transcript_ms = 0.0
+        self.reject_actions_reason: str | None = None
         self.context_strings: list[str] = []
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
@@ -341,6 +344,15 @@ class MockHostClient(HostClient):
         self, method: str, params: dict[str, Any] | None = None
     ) -> dict[str, Any]:
         self.calls.append((method, params or {}))
+        if self.reject_actions_reason and method in {
+            "click",
+            "double_click",
+            "move",
+            "type_text",
+            "hotkey",
+            "scroll",
+        }:
+            return {"ok": False, "detail": self.reject_actions_reason}
         return {"ok": True}
 
     async def ping(self) -> dict[str, Any]:
@@ -465,6 +477,8 @@ class MockHostClient(HostClient):
             "bargeInState": self.barge_in_state,
             "partialTranscript": self.partial_transcript,
             "finalTranscript": self.final_transcript,
+            "finalUtteranceId": self.final_utterance_id,
+            "bargeInGeneration": self.barge_in_generation,
             "lastTranscriptMs": self.last_transcript_ms,
         }
 
