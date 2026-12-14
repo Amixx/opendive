@@ -155,7 +155,9 @@ def run(
         help="Explicit opt-in required before sending screen/AX context to a remote VLM.",
     ),
     dry_run: bool = typer.Option(
-        False, "--dry-run", help="Plan and draw overlays without sending input events."
+        True,
+        "--dry-run/--live-input",
+        help="Preview with overlays only (default); pass --live-input to inject CGEvents.",
     ),
     max_steps: int = typer.Option(
         8, "--max-steps", min=1, max=50, help="Maximum agent steps."
@@ -404,7 +406,9 @@ def listen(
         help="Explicit opt-in required before sending screen/AX context to a remote VLM.",
     ),
     dry_run: bool = typer.Option(
-        False, "--dry-run", help="Plan and draw overlays without injecting input."
+        True,
+        "--dry-run/--live-input",
+        help="Preview with overlays only (default); pass --live-input to inject CGEvents.",
     ),
     socket: str = typer.Option(
         DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."
