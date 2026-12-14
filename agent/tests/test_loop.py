@@ -46,7 +46,9 @@ class _StubPlanner(PlannerProvider):
         self.calls += 1
         if self._fail:
             raise RuntimeError("Simulated VLM failure")
-        action = self._actions.pop(0) if self._actions else DoneAction(summary="Finished")
+        action = (
+            self._actions.pop(0) if self._actions else DoneAction(summary="Finished")
+        )
         return PlanResult(
             action=action,
             confidence=0.9,
@@ -113,7 +115,9 @@ async def test_hybrid_escalation_local_fallback_to_remote() -> None:
             DoneAction(summary="Clicked canvas"),
         ],
     )
-    loop = AgentLoop(host, local_vlm=local, remote_vlm=remote, config=LoopConfig(mode="hybrid"))
+    loop = AgentLoop(
+        host, local_vlm=local, remote_vlm=remote, config=LoopConfig(mode="hybrid")
+    )
 
     result = await loop.run("click the blue icon on the canvas")
 

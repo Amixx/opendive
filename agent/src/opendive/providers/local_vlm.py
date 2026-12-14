@@ -37,8 +37,12 @@ from opendive.schema import (
 LocalTransport = Literal["openai_server", "mlx_vlm"]
 CoordSpace = Literal["norm_1000", "norm_1", "pixels"]
 
-DEFAULT_LOCAL_BASE_URL = os.environ.get("OPENDIVE_LOCAL_VLM_URL", "http://localhost:8080/v1")
-DEFAULT_LOCAL_MODEL = os.environ.get("OPENDIVE_LOCAL_VLM_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct")
+DEFAULT_LOCAL_BASE_URL = os.environ.get(
+    "OPENDIVE_LOCAL_VLM_URL", "http://localhost:8080/v1"
+)
+DEFAULT_LOCAL_MODEL = os.environ.get(
+    "OPENDIVE_LOCAL_VLM_MODEL", "Qwen/Qwen2.5-VL-7B-Instruct"
+)
 
 _LOCAL_GUI_SYSTEM_PROMPT = """\
 You are a fast local macOS GUI grounding model.
@@ -214,7 +218,9 @@ class LocalVLMProvider(PlannerProvider, GrounderProvider):
             content.append(
                 {
                     "type": "image_url",
-                    "image_url": {"url": f"data:{frame.mime_type};base64,{frame.image_b64}"},
+                    "image_url": {
+                        "url": f"data:{frame.mime_type};base64,{frame.image_b64}"
+                    },
                 }
             )
         payload = {
@@ -245,7 +251,9 @@ class LocalVLMProvider(PlannerProvider, GrounderProvider):
             latency_ms,
         )
 
-    def _call_mlx_sync(self, prompt: str, frame: FrameCapture | None) -> tuple[str, float]:
+    def _call_mlx_sync(
+        self, prompt: str, frame: FrameCapture | None
+    ) -> tuple[str, float]:
         if not is_mlx_vlm_available():
             raise MLXNotAvailableError(
                 "Optional dependency `mlx-vlm` is not installed. "
@@ -277,7 +285,9 @@ class LocalVLMProvider(PlannerProvider, GrounderProvider):
             temp=0.0,
         )
         latency_ms = (time.perf_counter() - t0) * 1000.0
-        text = output if isinstance(output, str) else getattr(output, "text", str(output))
+        text = (
+            output if isinstance(output, str) else getattr(output, "text", str(output))
+        )
         return text, latency_ms
 
     async def _invoke(
@@ -286,7 +296,9 @@ class LocalVLMProvider(PlannerProvider, GrounderProvider):
         frame: FrameCapture | None,
     ) -> tuple[str, int, int, float]:
         if self.transport == "mlx_vlm":
-            text, latency_ms = await asyncio.to_thread(self._call_mlx_sync, prompt, frame)
+            text, latency_ms = await asyncio.to_thread(
+                self._call_mlx_sync, prompt, frame
+            )
             return text, 0, 0, latency_ms
         return await self._call_openai_server(prompt, frame)
 
@@ -338,7 +350,9 @@ class LocalVLMProvider(PlannerProvider, GrounderProvider):
             snapshot=snapshot,
             frame=frame,
         )
-        if isinstance(plan.action, (ClickAction, DoubleClickAction, CircleAction, ScrollAction)):
+        if isinstance(
+            plan.action, (ClickAction, DoubleClickAction, CircleAction, ScrollAction)
+        ):
             return GroundingResult(
                 point=Point(x=plan.action.x, y=plan.action.y),
                 confidence=plan.confidence,

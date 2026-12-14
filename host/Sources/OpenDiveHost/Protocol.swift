@@ -119,6 +119,11 @@ public enum RPCMethod: String, Sendable, Codable, CaseIterable {
     case overlayClear = "overlay_clear"
     case overrideStatus = "override_status"
     case resetOverride = "reset_override"
+    case voiceStart = "voice_start"
+    case voiceStop = "voice_stop"
+    case voiceStatus = "voice_status"
+    case voiceSetContext = "voice_set_context"
+    case voiceClearBargeIn = "voice_clear_barge_in"
 }
 
 public struct RPCRequest: Sendable, Codable {
@@ -223,7 +228,7 @@ public struct PingResult: Sendable, Codable {
     public let hostVersion: String
     public let timestamp: Double
 
-    public init(status: String = "ok", hostVersion: String = "0.1.0", timestamp: Double = Date().timeIntervalSince1970) {
+    public init(status: String = "ok", hostVersion: String = "0.2.0", timestamp: Double = Date().timeIntervalSince1970) {
         self.status = status
         self.hostVersion = hostVersion
         self.timestamp = timestamp
@@ -233,11 +238,21 @@ public struct PingResult: Sendable, Codable {
 public struct PermissionsStatus: Sendable, Codable {
     public let accessibility: Bool
     public let screenRecording: Bool
+    public let microphone: Bool
+    public let speechRecognition: Bool
     public let timestamp: Double
 
-    public init(accessibility: Bool, screenRecording: Bool, timestamp: Double = Date().timeIntervalSince1970) {
+    public init(
+        accessibility: Bool,
+        screenRecording: Bool,
+        microphone: Bool = false,
+        speechRecognition: Bool = false,
+        timestamp: Double = Date().timeIntervalSince1970
+    ) {
         self.accessibility = accessibility
         self.screenRecording = screenRecording
+        self.microphone = microphone
+        self.speechRecognition = speechRecognition
         self.timestamp = timestamp
     }
 }

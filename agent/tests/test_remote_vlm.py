@@ -47,7 +47,9 @@ async def test_openai_request_and_response_with_crop_offset() -> None:
         mime_type="image/jpeg",
         crop_rect=Rect(x=300, y=200, width=200, height=100),
     )
-    res = await provider.plan_step("Click Apply", snapshot=AXSnapshot(app_name="Prefs"), frame=frame)
+    res = await provider.plan_step(
+        "Click Apply", snapshot=AXSnapshot(app_name="Prefs"), frame=frame
+    )
     await client.aclose()
 
     assert seen["url"] == "https://api.example.com/v1/chat/completions"
@@ -89,7 +91,9 @@ async def test_anthropic_request_and_response() -> None:
         model="claude-sonnet-4-20250514",
         http_client=client,
     )
-    frame = FrameCapture(image_b64="BBBB", width=1440, height=900, mime_type="image/png")
+    frame = FrameCapture(
+        image_b64="BBBB", width=1440, height=900, mime_type="image/png"
+    )
     res = await provider.plan_step("Click Export", frame=frame)
     await client.aclose()
 
@@ -133,7 +137,9 @@ async def test_gemini_request_and_response() -> None:
         model="gemini-2.5-flash",
         http_client=client,
     )
-    frame = FrameCapture(image_b64="CCCC", width=1280, height=720, mime_type="image/jpeg")
+    frame = FrameCapture(
+        image_b64="CCCC", width=1280, height=720, mime_type="image/jpeg"
+    )
     res = await provider.plan_step("Click Continue", frame=frame)
     await client.aclose()
 

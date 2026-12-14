@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import re
 import time
-from typing import Iterable
+from collections.abc import Iterable
 
 from opendive.providers.base import GrounderProvider, GroundingResult, PlanResult
 from opendive.schema import (
+    Action,
     AXElement,
     AXSnapshot,
     CircleAction,
@@ -119,15 +120,15 @@ def _normalize_query(raw: str) -> tuple[str, list[str], set[str]]:
     # Strip leading articles
     phrase = re.sub(r"^(?:the|a|an)\s+", "", phrase)
 
-    meaningful = [
-        t for t in _tokenize(phrase) if t not in _FILLER_TOKENS
-    ]
+    meaningful = [t for t in _tokenize(phrase) if t not in _FILLER_TOKENS]
     if not meaningful:
         meaningful = tokens_all
     return phrase, meaningful, expected_roles
 
 
-def _score_field(query_phrase: str, query_tokens: list[str], field_value: str | None) -> float:
+def _score_field(
+    query_phrase: str, query_tokens: list[str], field_value: str | None
+) -> float:
     if not field_value:
         return 0.0
     text = field_value.strip().lower()
@@ -161,9 +162,7 @@ def _score_field(query_phrase: str, query_tokens: list[str], field_value: str | 
     if overlap == 0:
         # Check prefix overlap on tokens (e.g. "sett" -> "settings")
         prefix_hits = sum(
-            1
-            for qt in q_set
-            if len(qt) >= 3 and any(ft.startswith(qt) for ft in f_set)
+            1 for qt in q_set if len(qt) >= 3 and any(ft.startswith(qt) for ft in f_set)
         )
         if prefix_hits == 0:
             return 0.0
@@ -193,7 +192,9 @@ class AXGrounder(GrounderProvider):
             return 0.0
 
         title_score = _score_field(query_phrase, query_tokens, element.title)
-        desc_score = _score_field(query_phrase, query_tokens, element.description) * 0.96
+        desc_score = (
+            _score_field(query_phrase, query_tokens, element.description) * 0.96
+        )
         val_score = _score_field(query_phrase, query_tokens, element.value) * 0.88
 
         # Also check role name directly if user queried something like "search field"
@@ -281,7 +282,11 @@ class AXGrounder(GrounderProvider):
         # 1. Direct hotkey command: "press cmd+k"
         hotkey_m = _HOTKEY_CMD_RE.match(text)
         if hotkey_m:
-            keys = [k.strip().lower() for k in hotkey_m.group("keys").split("+") if k.strip()]
+            keys = [
+                k.strip().lower()
+                for k in hotkey_m.group("keys").split("+")
+                if k.strip()
+            ]
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return PlanResult(
                 action=HotkeyAction(keys=keys, reason=f"Direct hotkey: {text}"),
@@ -321,6 +326,7 @@ class AXGrounder(GrounderProvider):
             return None
 
         label = res.element.label_text if res.element else target
+        action: Action
         if verb == "double click":
             action = DoubleClickAction(
                 x=res.point.x,

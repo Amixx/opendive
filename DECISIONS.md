@@ -10,3 +10,6 @@ To add a decision, write `decisions/YYYY-MM-DD-<area>-<short-kebab-slug>.md` wit
 - **[MODELS]** [Support both local MLX/server VLMs and remote VLMs behind one provider interface](decisions/2026-12-14-models-dual-local-and-remote-vlm-interface.md)
 - **[GROUNDING]** [Use AX-first System 1 grounding before escalating to VLM](decisions/2026-12-14-grounding-ax-first-before-vlm.md)
 - **[SAFETY]** [Tag synthetic CGEvents and trip instant override on physical mouse movement](decisions/2026-12-14-safety-physical-mouse-override-and-action-gate.md)
+- **[VOICE]** [Use native Apple SpeechAnalyzer in Swift host with AX contextualStrings](decisions/2026-12-14-voice-apple-speechanalyzer-in-swift-host.md)
+- **[BARGE-IN]** [Use two-stage barge-in: 96 ms VAD soft-pause then partial transcript confirmation](decisions/2026-12-14-bargein-two-stage-vad-soft-pause-then-partial-confirm.md)
+- **[MODELS]** [Benchmark top 5 local open-weight VLMs head-to-head on 16 GB M1 Pro before locking default](decisions/2026-12-14-models-benchmark-top-5-local-vlms-on-16gb-m1-pro.md)

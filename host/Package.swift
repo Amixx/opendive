@@ -16,10 +16,15 @@ let package = Package(
             linkerSettings: [
                 .linkedFramework("AppKit"),
                 .linkedFramework("ApplicationServices"),
-                .linkedFramework("ScreenCaptureKit"),
+                .linkedFramework("AVFoundation"),
                 .linkedFramework("CoreGraphics"),
+                .linkedFramework("CoreMedia"),
+                .linkedFramework("CoreVideo"),
                 .linkedFramework("ImageIO"),
-                .linkedFramework("UniformTypeIdentifiers")
+                .linkedFramework("ScreenCaptureKit"),
+                .linkedFramework("Speech"),
+                .linkedFramework("UniformTypeIdentifiers"),
+                .linkedFramework("VideoToolbox")
             ]
         )
     ]

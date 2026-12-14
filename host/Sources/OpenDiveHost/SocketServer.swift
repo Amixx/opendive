@@ -7,6 +7,7 @@ public final class HostDispatcher: Sendable {
     public let accessibilityTree: AccessibilityTree
     public let screenCapture: ScreenCaptureManager
     public let inputController: InputController
+    public let voiceEngine: VoiceEngine
     private let overlayController: OverlayController
 
     @MainActor
@@ -14,12 +15,17 @@ public final class HostDispatcher: Sendable {
         accessibilityTree: AccessibilityTree = AccessibilityTree(),
         screenCapture: ScreenCaptureManager = ScreenCaptureManager(),
         inputController: InputController = InputController(),
+        voiceEngine: VoiceEngine = VoiceEngine(),
         overlayController: OverlayController = OverlayController()
     ) {
         self.accessibilityTree = accessibilityTree
         self.screenCapture = screenCapture
         self.inputController = inputController
+        self.voiceEngine = voiceEngine
         self.overlayController = overlayController
+        self.inputController.setBargeInStateProvider { [voiceEngine] in
+            voiceEngine.currentBargeInState()
+        }
     }
 
     public func handleLine(_ lineData: Data) async -> RPCResponse {
@@ -45,7 +51,9 @@ public final class HostDispatcher: Sendable {
         case RPCMethod.permissions.rawValue:
             let status = PermissionsStatus(
                 accessibility: AccessibilityTree.isTrusted(),
-                screenRecording: ScreenCaptureManager.hasPermission()
+                screenRecording: ScreenCaptureManager.hasPermission(),
+                microphone: VoiceEngine.hasMicrophonePermission(),
+                speechRecognition: VoiceEngine.hasSpeechPermission()
             )
             return .success(id: request.id, payload: status)
 
@@ -66,12 +74,14 @@ public final class HostDispatcher: Sendable {
             let gridCols = params["gridCols"]?.intValue ?? 16
             let gridRows = params["gridRows"]?.intValue ?? 9
             let includeImage = params["includeImage"]?.boolValue ?? true
+            let cropToDirtyRect = params["cropToDirtyRect"]?.boolValue ?? false
             let result = await screenCapture.captureFrame(
                 quality: quality,
                 maxWidth: maxWidth,
                 gridCols: gridCols,
                 gridRows: gridRows,
-                includeImage: includeImage
+                includeImage: includeImage,
+                cropToDirtyRect: cropToDirtyRect
             )
             return .success(id: request.id, payload: result)
 
@@ -170,6 +180,30 @@ public final class HostDispatcher: Sendable {
 
         case RPCMethod.resetOverride.rawValue:
             let status = inputController.resetOverride()
+            return .success(id: request.id, payload: status)
+
+        case RPCMethod.voiceStart.rawValue:
+            let status = voiceEngine.start()
+            return .success(id: request.id, payload: status)
+
+        case RPCMethod.voiceStop.rawValue:
+            let status = voiceEngine.stop()
+            return .success(id: request.id, payload: status)
+
+        case RPCMethod.voiceStatus.rawValue:
+            let status = voiceEngine.status()
+            return .success(id: request.id, payload: status)
+
+        case RPCMethod.voiceSetContext.rawValue:
+            guard let stringValues = params["strings"]?.arrayValue else {
+                return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required array param: strings"))
+            }
+            let strings = stringValues.compactMap { $0.stringValue }
+            let ack = voiceEngine.setContextualStrings(strings)
+            return .success(id: request.id, payload: ack)
+
+        case RPCMethod.voiceClearBargeIn.rawValue:
+            let status = voiceEngine.clearBargeIn()
             return .success(id: request.id, payload: status)
 
         default:

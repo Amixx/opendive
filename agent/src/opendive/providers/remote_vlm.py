@@ -111,8 +111,14 @@ class RemoteVLMProvider(PlannerProvider, GrounderProvider):
         resolved_backend = backend or self._detect_backend()
         self.backend: RemoteBackend = resolved_backend
         self.api_key = api_key or self._env_api_key(resolved_backend)
-        self.model = model or self._env_model(resolved_backend) or DEFAULT_MODELS[resolved_backend]
-        self.base_url = (base_url or self._default_base_url(resolved_backend)).rstrip("/")
+        self.model = (
+            model
+            or self._env_model(resolved_backend)
+            or DEFAULT_MODELS[resolved_backend]
+        )
+        self.base_url = (base_url or self._default_base_url(resolved_backend)).rstrip(
+            "/"
+        )
         self.timeout = timeout
         self._client = http_client
         self.name = f"remote_{self.backend}:{self.model}"
@@ -297,7 +303,9 @@ class RemoteVLMProvider(PlannerProvider, GrounderProvider):
         url, headers, payload = self.build_request(user_prompt, frame)
         t0 = time.perf_counter()
         if self._client is not None:
-            resp = await self._client.post(url, headers=headers, json=payload, timeout=self.timeout)
+            resp = await self._client.post(
+                url, headers=headers, json=payload, timeout=self.timeout
+            )
             resp.raise_for_status()
             data = resp.json()
         else:
@@ -342,7 +350,9 @@ class RemoteVLMProvider(PlannerProvider, GrounderProvider):
             snapshot=snapshot,
             frame=frame,
         )
-        if isinstance(plan.action, (ClickAction, DoubleClickAction, CircleAction, ScrollAction)):
+        if isinstance(
+            plan.action, (ClickAction, DoubleClickAction, CircleAction, ScrollAction)
+        ):
             return GroundingResult(
                 point=Point(x=plan.action.x, y=plan.action.y),
                 confidence=plan.confidence,

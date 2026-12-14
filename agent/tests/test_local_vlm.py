@@ -25,7 +25,9 @@ def test_scale_coordinates_norm_1000_full_screen() -> None:
 
 def test_scale_coordinates_norm_1000_with_crop_rect() -> None:
     crop = Rect(x=200.0, y=100.0, width=400.0, height=300.0)
-    pt = scale_coordinates(500, 500, 1440.0, 900.0, crop_rect=crop, coord_space="norm_1000")
+    pt = scale_coordinates(
+        500, 500, 1440.0, 900.0, crop_rect=crop, coord_space="norm_1000"
+    )
     assert pt.x == pytest.approx(400.0)
     assert pt.y == pytest.approx(250.0)
 
@@ -75,7 +77,12 @@ async def test_local_openai_server_provider_roundtrip() -> None:
                     {
                         "message": {
                             "content": json.dumps(
-                                {"type": "click", "x": 500, "y": 200, "target_label": "Compose"}
+                                {
+                                    "type": "click",
+                                    "x": 500,
+                                    "y": 200,
+                                    "target_label": "Compose",
+                                }
                             )
                         }
                     }
@@ -92,7 +99,9 @@ async def test_local_openai_server_provider_roundtrip() -> None:
         http_client=client,
     )
     snap = AXSnapshot(app_name="Mail", screen_width=1440.0, screen_height=900.0)
-    frame = FrameCapture(image_b64="AAAA", width=1440, height=900, mime_type="image/jpeg")
+    frame = FrameCapture(
+        image_b64="AAAA", width=1440, height=900, mime_type="image/jpeg"
+    )
 
     plan = await provider.plan_step("Click Compose", snapshot=snap, frame=frame)
     await client.aclose()
@@ -109,6 +118,8 @@ async def test_local_openai_server_provider_roundtrip() -> None:
 async def test_mlx_transport_reports_clearly_when_not_installed() -> None:
     if is_mlx_vlm_available():
         pytest.skip("mlx_vlm is installed in this environment")
-    provider = LocalVLMProvider(transport="mlx_vlm", model="mlx-community/Qwen2.5-VL-7B-Instruct-4bit")
+    provider = LocalVLMProvider(
+        transport="mlx_vlm", model="mlx-community/Qwen2.5-VL-7B-Instruct-4bit"
+    )
     with pytest.raises(MLXNotAvailableError, match="mlx-vlm"):
         await provider.plan_step("Click OK")

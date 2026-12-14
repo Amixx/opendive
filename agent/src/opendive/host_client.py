@@ -42,7 +42,9 @@ class HostClient(ABC):
     ) -> FrameCapture: ...
 
     @abstractmethod
-    async def click(self, x: float, y: float, button: str = "left") -> dict[str, Any]: ...
+    async def click(
+        self, x: float, y: float, button: str = "left"
+    ) -> dict[str, Any]: ...
 
     @abstractmethod
     async def double_click(self, x: float, y: float) -> dict[str, Any]: ...
@@ -88,7 +90,7 @@ class HostClient(ABC):
     @abstractmethod
     async def reset_override(self) -> dict[str, Any]: ...
 
-    async def close(self) -> None:
+    async def close(self) -> None:  # noqa: B027
         """Close any underlying transport resources."""
 
 
@@ -107,8 +109,14 @@ class UnixSocketHostClient(HostClient):
         self._lock = asyncio.Lock()
         self._req_id = 0
 
-    async def _ensure_connected(self) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
-        if self._reader is not None and self._writer is not None and not self._writer.is_closing():
+    async def _ensure_connected(
+        self,
+    ) -> tuple[asyncio.StreamReader, asyncio.StreamWriter]:
+        if (
+            self._reader is not None
+            and self._writer is not None
+            and not self._writer.is_closing()
+        ):
             return self._reader, self._writer
         try:
             reader, writer = await asyncio.wait_for(
@@ -138,19 +146,25 @@ class UnixSocketHostClient(HostClient):
             try:
                 writer.write(wire)
                 await asyncio.wait_for(writer.drain(), timeout=self.timeout)
-                raw_line = await asyncio.wait_for(reader.readline(), timeout=self.timeout)
-            except (OSError, asyncio.TimeoutError) as exc:
+                raw_line = await asyncio.wait_for(
+                    reader.readline(), timeout=self.timeout
+                )
+            except (TimeoutError, OSError) as exc:
                 await self._reset_connection()
                 raise HostClientError(f"IPC error during '{method}': {exc}") from exc
 
             if not raw_line:
                 await self._reset_connection()
-                raise HostClientError(f"opendive-host closed connection during '{method}'")
+                raise HostClientError(
+                    f"opendive-host closed connection during '{method}'"
+                )
 
             try:
                 resp = json.loads(raw_line.decode("utf-8"))
             except json.JSONDecodeError as exc:
-                raise HostClientError(f"Malformed JSON-RPC response for '{method}': {exc}") from exc
+                raise HostClientError(
+                    f"Malformed JSON-RPC response for '{method}': {exc}"
+                ) from exc
 
             if "error" in resp and resp["error"] is not None:
                 err = resp["error"]
@@ -259,9 +273,7 @@ class MockHostClient(HostClient):
     """Deterministic in-memory host client for unit tests and offline benchmarks."""
 
     # 1x1 transparent PNG base64
-    DEFAULT_FRAME_B64 = (
-        "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
-    )
+    DEFAULT_FRAME_B64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII="
 
     def __init__(
         self,
@@ -288,7 +300,9 @@ class MockHostClient(HostClient):
         self._override_checks = 0
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
-    def _record(self, method: str, params: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _record(
+        self, method: str, params: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         self.calls.append((method, params or {}))
         return {"ok": True}
 
@@ -298,7 +312,11 @@ class MockHostClient(HostClient):
 
     async def permissions(self) -> dict[str, Any]:
         self._record("permissions")
-        return {"accessibility": True, "screen_recording": True, "input_monitoring": True}
+        return {
+            "accessibility": True,
+            "screen_recording": True,
+            "input_monitoring": True,
+        }
 
     async def ax_snapshot(self) -> AXSnapshot:
         self._record("ax_snapshot")
@@ -311,7 +329,10 @@ class MockHostClient(HostClient):
     ) -> FrameCapture:
         self._record(
             "capture_frame",
-            {"crop_rect": crop_rect.model_dump() if crop_rect else None, "quality": quality},
+            {
+                "crop_rect": crop_rect.model_dump() if crop_rect else None,
+                "quality": quality,
+            },
         )
         if crop_rect is not None:
             return self.frame.model_copy(update={"crop_rect": crop_rect})

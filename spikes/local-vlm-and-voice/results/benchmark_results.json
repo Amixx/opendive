@@ -1,0 +1,2788 @@
+{
+  "suite": "OpenDive macOS GUI Grounding Benchmark Suite",
+  "version": "1.0.0",
+  "dry_run": true,
+  "timestamp": "2026-12-14T21:27:17Z",
+  "summaries": [
+    {
+      "model": "qwen3-vl-2b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-2B-Instruct-4bit",
+      "mode": "full",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.049,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 35758,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1218, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 22386,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 793, \"y\": 453}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 48019,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 285}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 43816,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 335, \"y\": 369}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28479,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 733, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28320,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 658, \"y\": 240}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 24469,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 640, \"y\": 353}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 17981,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 930, \"y\": 198}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28300,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1138, \"y\": 722}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 36831,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 968, \"y\": 303}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3-vl-2b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-2B-Instruct-4bit",
+      "mode": "crop",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            256,
+            120
+          ],
+          "img_bytes": 912,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 194, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            500,
+            280
+          ],
+          "img_bytes": 10462,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 403, \"y\": 213}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            340,
+            274
+          ],
+          "img_bytes": 11517,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 137}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            462,
+            262
+          ],
+          "img_bytes": 11581,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 231, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            358,
+            115
+          ],
+          "img_bytes": 3070,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 179, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            316,
+            348
+          ],
+          "img_bytes": 12253,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 158, \"y\": 174}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            768,
+            262
+          ],
+          "img_bytes": 9447,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 384, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            414,
+            230
+          ],
+          "img_bytes": 2444,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 207, \"y\": 115}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            402,
+            324
+          ],
+          "img_bytes": 8481,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 274, \"y\": 264}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            380,
+            440
+          ],
+          "img_bytes": 9862,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 188, \"y\": 159}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3-vl-4b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+      "mode": "full",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 35758,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1218, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 22386,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 793, \"y\": 453}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 48019,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 285}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 43816,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 335, \"y\": 369}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28479,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 733, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28320,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 658, \"y\": 240}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 24469,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 640, \"y\": 353}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 17981,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 930, \"y\": 198}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28300,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1138, \"y\": 722}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 36831,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 968, \"y\": 303}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3-vl-4b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-4B-Instruct-4bit",
+      "mode": "crop",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            256,
+            120
+          ],
+          "img_bytes": 912,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 194, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            500,
+            280
+          ],
+          "img_bytes": 10462,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 403, \"y\": 213}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            340,
+            274
+          ],
+          "img_bytes": 11517,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 137}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            462,
+            262
+          ],
+          "img_bytes": 11581,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 231, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            358,
+            115
+          ],
+          "img_bytes": 3070,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 179, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            316,
+            348
+          ],
+          "img_bytes": 12253,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 158, \"y\": 174}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            768,
+            262
+          ],
+          "img_bytes": 9447,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 384, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            414,
+            230
+          ],
+          "img_bytes": 2444,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 207, \"y\": 115}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            402,
+            324
+          ],
+          "img_bytes": 8481,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 274, \"y\": 264}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            380,
+            440
+          ],
+          "img_bytes": 9862,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 188, \"y\": 159}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5-4b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3.5-4B-MLX-4bit",
+      "mode": "full",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 35758,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1218, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 22386,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 793, \"y\": 453}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 48019,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 285}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 43816,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 335, \"y\": 369}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28479,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 733, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28320,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 658, \"y\": 240}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 24469,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 640, \"y\": 353}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 17981,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 930, \"y\": 198}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28300,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1138, \"y\": 722}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 36831,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 968, \"y\": 303}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3.5-4b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3.5-4B-MLX-4bit",
+      "mode": "crop",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            256,
+            120
+          ],
+          "img_bytes": 912,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 194, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            500,
+            280
+          ],
+          "img_bytes": 10462,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 403, \"y\": 213}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            340,
+            274
+          ],
+          "img_bytes": 11517,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 137}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            462,
+            262
+          ],
+          "img_bytes": 11581,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 231, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            358,
+            115
+          ],
+          "img_bytes": 3070,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 179, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            316,
+            348
+          ],
+          "img_bytes": 12253,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 158, \"y\": 174}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            768,
+            262
+          ],
+          "img_bytes": 9447,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 384, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            414,
+            230
+          ],
+          "img_bytes": 2444,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 207, \"y\": 115}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            402,
+            324
+          ],
+          "img_bytes": 8481,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 274, \"y\": 264}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            380,
+            440
+          ],
+          "img_bytes": 9862,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 188, \"y\": 159}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "ui-tars-1.5-7b",
+      "backend": "mlx",
+      "model_id": "mlx-community/UI-TARS-1.5-7B-4bit",
+      "mode": "full",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 35758,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(1218, 26)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 22386,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(793, 453)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 48019,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(122, 285)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 43816,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(335, 369)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28479,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(733, 26)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28320,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(658, 240)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 24469,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(640, 353)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 17981,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(930, 198)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28300,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(1138, 722)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 36831,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(968, 303)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "ui-tars-1.5-7b",
+      "backend": "mlx",
+      "model_id": "mlx-community/UI-TARS-1.5-7B-4bit",
+      "mode": "crop",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            256,
+            120
+          ],
+          "img_bytes": 912,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(194, 26)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            500,
+            280
+          ],
+          "img_bytes": 10462,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(403, 213)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            340,
+            274
+          ],
+          "img_bytes": 11517,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(122, 137)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            462,
+            262
+          ],
+          "img_bytes": 11581,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(231, 131)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            358,
+            115
+          ],
+          "img_bytes": 3070,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(179, 26)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            316,
+            348
+          ],
+          "img_bytes": 12253,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(158, 174)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            768,
+            262
+          ],
+          "img_bytes": 9447,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(384, 131)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            414,
+            230
+          ],
+          "img_bytes": 2444,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(207, 115)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            402,
+            324
+          ],
+          "img_bytes": 8481,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(274, 264)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            380,
+            440
+          ],
+          "img_bytes": 9862,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "click(start_box='(188, 159)')",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3-vl-8b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-8B-Instruct-4bit",
+      "mode": "full",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.05,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 35758,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1218, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 22386,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 793, \"y\": 453}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 48019,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 285}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 43816,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 335, \"y\": 369}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28479,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 733, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28320,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 658, \"y\": 240}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 24469,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 640, \"y\": 353}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 17981,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 930, \"y\": 198}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 28300,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 1138, \"y\": 722}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "full",
+          "img_size": [
+            1280,
+            800
+          ],
+          "img_bytes": 36831,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 968, \"y\": 303}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    },
+    {
+      "model": "qwen3-vl-8b",
+      "backend": "mlx",
+      "model_id": "mlx-community/Qwen3-VL-8B-Instruct-4bit",
+      "mode": "crop",
+      "dry_run": true,
+      "num_cases": 10,
+      "hits": 10,
+      "hitbox_accuracy_pct": 100.0,
+      "parse_rate_pct": 100.0,
+      "mean_pixel_error_px": 0.0,
+      "mean_ttft_ms": 0.1,
+      "mean_total_ms": 0.2,
+      "peak_rss_gb": 0.042,
+      "swap_delta_mb": 0.0,
+      "cases": [
+        {
+          "id": "01_toolbar_icon",
+          "category": "dense_toolbar_icon",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            256,
+            120
+          ],
+          "img_bytes": 912,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 194, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1218.0,
+            26.0
+          ],
+          "target_center": [
+            1218.0,
+            26.0
+          ]
+        },
+        {
+          "id": "02_modal_destructive",
+          "category": "modal_destructive",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            500,
+            280
+          ],
+          "img_bytes": 10462,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 403, \"y\": 213}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            793.0,
+            453.0
+          ],
+          "target_center": [
+            793.0,
+            453.0
+          ]
+        },
+        {
+          "id": "03_dark_sidebar",
+          "category": "dark_mode_sidebar",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            340,
+            274
+          ],
+          "img_bytes": 11517,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 122, \"y\": 137}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            122.0,
+            285.0
+          ],
+          "target_center": [
+            122.0,
+            285.0
+          ]
+        },
+        {
+          "id": "04_dense_checkbox",
+          "category": "dense_checkbox",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            462,
+            262
+          ],
+          "img_bytes": 11581,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 231, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            335.0,
+            369.0
+          ],
+          "target_center": [
+            335.0,
+            369.0
+          ]
+        },
+        {
+          "id": "05_browser_tab_close",
+          "category": "browser_tab_close",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            358,
+            115
+          ],
+          "img_bytes": 3070,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 179, \"y\": 26}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            733.0,
+            26.0
+          ],
+          "target_center": [
+            733.0,
+            26.0
+          ]
+        },
+        {
+          "id": "06_dropdown_menu",
+          "category": "overlapping_dropdown",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            316,
+            348
+          ],
+          "img_bytes": 12253,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 158, \"y\": 174}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            658.0,
+            240.0
+          ],
+          "target_center": [
+            658.0,
+            240.0
+          ]
+        },
+        {
+          "id": "07_text_input",
+          "category": "text_input_placeholder",
+          "difficulty": "easy",
+          "mode": "crop",
+          "img_size": [
+            768,
+            262
+          ],
+          "img_bytes": 9447,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 384, \"y\": 131}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            640.0,
+            353.0
+          ],
+          "target_center": [
+            640.0,
+            353.0
+          ]
+        },
+        {
+          "id": "08_segmented_control",
+          "category": "segmented_control",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            414,
+            230
+          ],
+          "img_bytes": 2444,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 207, \"y\": 115}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            930.0,
+            198.0
+          ],
+          "target_center": [
+            930.0,
+            198.0
+          ]
+        },
+        {
+          "id": "09_dirty_rect_subpanel",
+          "category": "dirty_rect_subpanel",
+          "difficulty": "medium",
+          "mode": "crop",
+          "img_size": [
+            402,
+            324
+          ],
+          "img_bytes": 8481,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 274, \"y\": 264}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            1138.0,
+            722.0
+          ],
+          "target_center": [
+            1138.0,
+            722.0
+          ]
+        },
+        {
+          "id": "10_ambiguous_spatial",
+          "category": "ambiguous_spatial",
+          "difficulty": "hard",
+          "mode": "crop",
+          "img_size": [
+            380,
+            440
+          ],
+          "img_bytes": 9862,
+          "ttft_ms": 0.1,
+          "total_ms": 0.2,
+          "raw_response": "{\"x\": 188, \"y\": 159}",
+          "error": null,
+          "parsed": true,
+          "hit": true,
+          "pixel_error": 0.0,
+          "pred_screen_xy": [
+            968.0,
+            303.0
+          ],
+          "target_center": [
+            968.0,
+            303.0
+          ]
+        }
+      ]
+    }
+  ]
+}

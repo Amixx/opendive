@@ -47,8 +47,10 @@ struct AXBenchResult: Sendable, Codable {
 struct CaptureBenchResult: Sendable, Codable {
     let status: String
     let reason: String?
+    let captureSource: String?
     let resolution: String?
     let avgJpegBytes: Int?
+    let streamWarmupMs: Double?
     let captureLatency: MetricStats?
     let deltaLatency: MetricStats?
     let encodeLatency: MetricStats?
@@ -67,8 +69,10 @@ struct BenchmarkReport: Sendable, Codable {
     let macOSVersion: String
     let permissions: PermissionsStatus
     let axSnapshot: AXBenchResult
-    let screenCapture: CaptureBenchResult
+    let screenCaptureCold: CaptureBenchResult
+    let screenCaptureStream: CaptureBenchResult
     let overlay: OverlayBenchResult
+    let voice: VoiceStatus
 }
 
 // MARK: - CLI Helpers
@@ -99,7 +103,14 @@ func runBenchmarks() async -> BenchmarkReport {
     let osVer = ProcessInfo.processInfo.operatingSystemVersionString
     let axPermitted = AccessibilityTree.isTrusted()
     let screenPermitted = ScreenCaptureManager.hasPermission()
-    let perms = PermissionsStatus(accessibility: axPermitted, screenRecording: screenPermitted)
+    let micPermitted = VoiceEngine.hasMicrophonePermission()
+    let speechPermitted = VoiceEngine.hasSpeechPermission()
+    let perms = PermissionsStatus(
+        accessibility: axPermitted,
+        screenRecording: screenPermitted,
+        microphone: micPermitted,
+        speechRecognition: speechPermitted
+    )
 
     // 1. AX Snapshot Benchmark (5 runs)
     let axResult: AXBenchResult
@@ -138,17 +149,94 @@ func runBenchmarks() async -> BenchmarkReport {
         )
     }
 
-    // 2. ScreenCaptureKit + Delta + JPEG Benchmark (5 runs)
-    let captureResult: CaptureBenchResult
+    // 2. ScreenCaptureKit Cold One-Shot vs SCStream Rolling Ring Buffer Benchmark
+    let coldCaptureResult: CaptureBenchResult
+    let streamCaptureResult: CaptureBenchResult
     if screenPermitted {
         let capturer = ScreenCaptureManager()
-        var captureMs: [Double] = []
-        var deltaMs: [Double] = []
-        var encodeMs: [Double] = []
-        var totalMs: [Double] = []
-        var jpegSizes: [Int] = []
-        var resolution: String?
-        var lastError: String?
+
+        // 2a. Cold One-Shot SCScreenshotManager (3 runs)
+        var coldCapMs: [Double] = []
+        var coldDeltaMs: [Double] = []
+        var coldEncodeMs: [Double] = []
+        var coldTotalMs: [Double] = []
+        var coldJpegSizes: [Int] = []
+        var coldResolution: String?
+        var coldError: String?
+
+        for _ in 0..<3 {
+            let frame = await capturer.captureFrame(
+                quality: 0.72,
+                maxWidth: 1280,
+                gridCols: 16,
+                gridRows: 9,
+                includeImage: false,
+                forceOneShot: true
+            )
+            if let err = frame.error, frame.width == 0 {
+                coldError = err
+                break
+            }
+            coldResolution = "\(frame.width)x\(frame.height) (display \(frame.displayWidth)x\(frame.displayHeight))"
+            coldCapMs.append(frame.captureMs)
+            coldDeltaMs.append(frame.deltaMs)
+            coldEncodeMs.append(frame.encodeMs)
+            coldTotalMs.append(frame.elapsedMs)
+            coldJpegSizes.append(frame.jpegBytes)
+        }
+
+        if coldTotalMs.isEmpty {
+            coldCaptureResult = CaptureBenchResult(
+                status: "error",
+                reason: coldError ?? "ScreenCaptureKit one-shot returned no frames",
+                captureSource: "sc_screenshot",
+                resolution: nil,
+                avgJpegBytes: nil,
+                streamWarmupMs: nil,
+                captureLatency: nil,
+                deltaLatency: nil,
+                encodeLatency: nil,
+                totalLatency: nil
+            )
+        } else {
+            let avgBytes = coldJpegSizes.reduce(0, +) / max(coldJpegSizes.count, 1)
+            coldCaptureResult = CaptureBenchResult(
+                status: "ok",
+                reason: nil,
+                captureSource: "sc_screenshot",
+                resolution: coldResolution,
+                avgJpegBytes: avgBytes,
+                streamWarmupMs: nil,
+                captureLatency: MetricStats.compute(coldCapMs),
+                deltaLatency: MetricStats.compute(coldDeltaMs),
+                encodeLatency: MetricStats.compute(coldEncodeMs),
+                totalLatency: MetricStats.compute(coldTotalMs)
+            )
+        }
+
+        // 2b. Persistent SCStream Ring Buffer (warm up ~300 ms, then 5 steady-state runs)
+        await capturer.resetBuffer()
+        let warmupStart = DispatchTime.now().uptimeNanoseconds
+        let started = await capturer.startStream(maxWidth: 1280, fps: 15)
+        if started {
+            _ = await capturer.waitForWarmStream(timeoutMs: 500)
+            // Ensure at least ~300 ms total warmup so stream is in steady state
+            let elapsedWarmupNs = DispatchTime.now().uptimeNanoseconds - warmupStart
+            let targetWarmupNs: UInt64 = 300_000_000
+            if elapsedWarmupNs < targetWarmupNs {
+                try? await Task.sleep(nanoseconds: targetWarmupNs - elapsedWarmupNs)
+            }
+        }
+        let warmupMs = (((Double(DispatchTime.now().uptimeNanoseconds - warmupStart) / 1_000_000.0) * 100.0).rounded()) / 100.0
+
+        var streamCapMs: [Double] = []
+        var streamDeltaMs: [Double] = []
+        var streamEncodeMs: [Double] = []
+        var streamTotalMs: [Double] = []
+        var streamJpegSizes: [Int] = []
+        var streamResolution: String?
+        var streamSource: String?
+        var streamError: String?
 
         for _ in 0..<5 {
             let frame = await capturer.captureFrame(
@@ -159,52 +247,63 @@ func runBenchmarks() async -> BenchmarkReport {
                 includeImage: false
             )
             if let err = frame.error, frame.width == 0 {
-                lastError = err
+                streamError = err
                 break
             }
-            resolution = "\(frame.width)x\(frame.height) (display \(frame.displayWidth)x\(frame.displayHeight))"
-            captureMs.append(frame.captureMs)
-            deltaMs.append(frame.deltaMs)
-            encodeMs.append(frame.encodeMs)
-            totalMs.append(frame.elapsedMs)
-            jpegSizes.append(frame.jpegBytes)
+            streamResolution = "\(frame.width)x\(frame.height) (display \(frame.displayWidth)x\(frame.displayHeight))"
+            streamSource = frame.captureSource
+            streamCapMs.append(frame.captureMs)
+            streamDeltaMs.append(frame.deltaMs)
+            streamEncodeMs.append(frame.encodeMs)
+            streamTotalMs.append(frame.elapsedMs)
+            streamJpegSizes.append(frame.jpegBytes)
         }
 
-        if totalMs.isEmpty {
-            captureResult = CaptureBenchResult(
+        await capturer.stopStream()
+
+        if streamTotalMs.isEmpty {
+            streamCaptureResult = CaptureBenchResult(
                 status: "error",
-                reason: lastError ?? "ScreenCaptureKit returned no frames",
+                reason: streamError ?? "SCStream returned no frames",
+                captureSource: streamSource,
                 resolution: nil,
                 avgJpegBytes: nil,
+                streamWarmupMs: warmupMs,
                 captureLatency: nil,
                 deltaLatency: nil,
                 encodeLatency: nil,
                 totalLatency: nil
             )
         } else {
-            let avgBytes = jpegSizes.reduce(0, +) / max(jpegSizes.count, 1)
-            captureResult = CaptureBenchResult(
+            let avgBytes = streamJpegSizes.reduce(0, +) / max(streamJpegSizes.count, 1)
+            streamCaptureResult = CaptureBenchResult(
                 status: "ok",
                 reason: nil,
-                resolution: resolution,
+                captureSource: streamSource,
+                resolution: streamResolution,
                 avgJpegBytes: avgBytes,
-                captureLatency: MetricStats.compute(captureMs),
-                deltaLatency: MetricStats.compute(deltaMs),
-                encodeLatency: MetricStats.compute(encodeMs),
-                totalLatency: MetricStats.compute(totalMs)
+                streamWarmupMs: warmupMs,
+                captureLatency: MetricStats.compute(streamCapMs),
+                deltaLatency: MetricStats.compute(streamDeltaMs),
+                encodeLatency: MetricStats.compute(streamEncodeMs),
+                totalLatency: MetricStats.compute(streamTotalMs)
             )
         }
     } else {
-        captureResult = CaptureBenchResult(
+        let skipped = CaptureBenchResult(
             status: "skipped",
             reason: "Screen Recording permission not granted",
+            captureSource: nil,
             resolution: nil,
             avgJpegBytes: nil,
+            streamWarmupMs: nil,
             captureLatency: nil,
             deltaLatency: nil,
             encodeLatency: nil,
             totalLatency: nil
         )
+        coldCaptureResult = skipped
+        streamCaptureResult = skipped
     }
 
     // 3. Overlay Window Creation + Draw + Clear Benchmark (5 runs)
@@ -239,13 +338,19 @@ func runBenchmarks() async -> BenchmarkReport {
         )
     }
 
+    // 4. Voice Engine status check
+    let voiceEngine = VoiceEngine()
+    let voiceStatus = voiceEngine.status()
+
     return BenchmarkReport(
-        hostVersion: "0.1.0",
+        hostVersion: "0.2.0",
         macOSVersion: osVer,
         permissions: perms,
         axSnapshot: axResult,
-        screenCapture: captureResult,
-        overlay: overlayResult
+        screenCaptureCold: coldCaptureResult,
+        screenCaptureStream: streamCaptureResult,
+        overlay: overlayResult,
+        voice: voiceStatus
     )
 }
 
@@ -256,6 +361,8 @@ func printMarkdownSummary(_ report: BenchmarkReport) {
     print("- **macOS**: \(report.macOSVersion)")
     print("- **Accessibility Permission**: \(report.permissions.accessibility ? "granted" : "missing")")
     print("- **Screen Recording Permission**: \(report.permissions.screenRecording ? "granted" : "missing")")
+    print("- **Microphone Permission**: \(report.voice.micPermission)")
+    print("- **Speech Recognition Permission**: \(report.voice.speechPermission) (onDevice=\(report.voice.onDeviceRecognition))")
     print("")
     print("| Subsystem | Status | Avg (ms) | Median (ms) | Min / Max (ms) | Notes |")
     print("| :--- | :--- | :---: | :---: | :---: | :--- |")
@@ -267,14 +374,24 @@ func printMarkdownSummary(_ report: BenchmarkReport) {
         print("| AX Snapshot (5 runs) | \(report.axSnapshot.status) | - | - | - | \(report.axSnapshot.reason ?? "") |")
     }
 
-    if let cap = report.screenCapture.totalLatency,
-       let rawCap = report.screenCapture.captureLatency,
-       let delta = report.screenCapture.deltaLatency,
-       let enc = report.screenCapture.encodeLatency {
-        let notes = "\(report.screenCapture.resolution ?? ""), jpeg=\(report.screenCapture.avgJpegBytes ?? 0)B (cap=\(rawCap.avgMs)ms, delta=\(delta.avgMs)ms, enc=\(enc.avgMs)ms)"
-        print("| ScreenCapture + Delta + JPEG (5 runs) | \(report.screenCapture.status) | \(cap.avgMs) | \(cap.medianMs) | \(cap.minMs) / \(cap.maxMs) | \(notes) |")
+    if let cap = report.screenCaptureCold.totalLatency,
+       let rawCap = report.screenCaptureCold.captureLatency,
+       let delta = report.screenCaptureCold.deltaLatency,
+       let enc = report.screenCaptureCold.encodeLatency {
+        let notes = "\(report.screenCaptureCold.resolution ?? ""), jpeg=\(report.screenCaptureCold.avgJpegBytes ?? 0)B (cap=\(rawCap.avgMs)ms, delta=\(delta.avgMs)ms, enc=\(enc.avgMs)ms)"
+        print("| ScreenCapture Cold One-Shot (3 runs) | \(report.screenCaptureCold.status) | \(cap.avgMs) | \(cap.medianMs) | \(cap.minMs) / \(cap.maxMs) | \(notes) |")
     } else {
-        print("| ScreenCapture + Delta + JPEG (5 runs) | \(report.screenCapture.status) | - | - | - | \(report.screenCapture.reason ?? "") |")
+        print("| ScreenCapture Cold One-Shot (3 runs) | \(report.screenCaptureCold.status) | - | - | - | \(report.screenCaptureCold.reason ?? "") |")
+    }
+
+    if let cap = report.screenCaptureStream.totalLatency,
+       let rawCap = report.screenCaptureStream.captureLatency,
+       let delta = report.screenCaptureStream.deltaLatency,
+       let enc = report.screenCaptureStream.encodeLatency {
+        let notes = "src=\(report.screenCaptureStream.captureSource ?? "n/a"), warmup=\(report.screenCaptureStream.streamWarmupMs ?? 0)ms, jpeg=\(report.screenCaptureStream.avgJpegBytes ?? 0)B (cap=\(rawCap.avgMs)ms, delta=\(delta.avgMs)ms, enc=\(enc.avgMs)ms)"
+        print("| ScreenCapture SCStream Steady-State (5 runs) | \(report.screenCaptureStream.status) | \(cap.avgMs) | \(cap.medianMs) | \(cap.minMs) / \(cap.maxMs) | \(notes) |")
+    } else {
+        print("| ScreenCapture SCStream Steady-State (5 runs) | \(report.screenCaptureStream.status) | - | - | - | \(report.screenCaptureStream.reason ?? "") |")
     }
 
     let ov = report.overlay
@@ -295,7 +412,9 @@ if args.isEmpty || args.contains("--help") || args.contains("-h") {
 if args.contains("--permissions") {
     let status = PermissionsStatus(
         accessibility: AccessibilityTree.isTrusted(),
-        screenRecording: ScreenCaptureManager.hasPermission()
+        screenRecording: ScreenCaptureManager.hasPermission(),
+        microphone: VoiceEngine.hasMicrophonePermission(),
+        speechRecognition: VoiceEngine.hasSpeechPermission()
     )
     printJSON(status, pretty: true)
     exit(0)
@@ -317,8 +436,15 @@ if args.contains("--bench") {
 } else if args.contains("--stdio") {
     let dispatcher = HostDispatcher()
     dispatcher.inputController.startOverrideMonitor()
+    if ScreenCaptureManager.hasPermission() {
+        Task {
+            await dispatcher.screenCapture.startStream()
+        }
+    }
     Task.detached {
         await StdioServer.run(dispatcher: dispatcher)
+        _ = dispatcher.voiceEngine.stop()
+        await dispatcher.screenCapture.stopStream()
         exit(0)
     }
     RunLoop.main.run()
@@ -330,6 +456,11 @@ if args.contains("--bench") {
 
     let dispatcher = HostDispatcher()
     dispatcher.inputController.startOverrideMonitor()
+    if ScreenCaptureManager.hasPermission() {
+        Task {
+            await dispatcher.screenCapture.startStream()
+        }
+    }
     let server = UnixSocketServer(socketPath: socketPath, dispatcher: dispatcher)
 
     do {
@@ -346,6 +477,7 @@ if args.contains("--bench") {
     signal(SIGTERM, SIG_IGN)
     let sigIntSrc = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
     sigIntSrc.setEventHandler {
+        _ = dispatcher.voiceEngine.stop()
         server.stop()
         exit(0)
     }
@@ -353,6 +485,7 @@ if args.contains("--bench") {
 
     let sigTermSrc = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
     sigTermSrc.setEventHandler {
+        _ = dispatcher.voiceEngine.stop()
         server.stop()
         exit(0)
     }

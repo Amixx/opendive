@@ -44,6 +44,7 @@ public final class InputController: @unchecked Sendable {
     }
 
     private let stateLock = OSAllocatedUnfairLock(initialState: OverrideState())
+    private let bargeInProviderLock = OSAllocatedUnfairLock<(@Sendable () -> String)?>(initialState: nil)
     private var tapThread: Thread?
     private var tapRunLoop: CFRunLoop?
     private var eventTap: CFMachPort?
@@ -204,10 +205,27 @@ public final class InputController: @unchecked Sendable {
         }
     }
 
+    public func setBargeInStateProvider(_ provider: (@Sendable () -> String)?) {
+        bargeInProviderLock.withLock { $0 = provider }
+    }
+
+    private func checkBargeInBlock(startNs: UInt64) -> ActionAck? {
+        let provider = bargeInProviderLock.withLock { $0 }
+        guard let state = provider?(), state != "none" else {
+            return nil
+        }
+        return ActionAck(
+            ok: false,
+            elapsedMs: Self.elapsedMs(since: startNs),
+            detail: "Input blocked due to voice barge-in state: \(state)"
+        )
+    }
+
     // MARK: - Synthetic Input Injection
 
     public func move(x: Double, y: Double) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         let point = CGPoint(x: x, y: y)
         let source = CGEventSource(stateID: .hidSystemState)
         if let event = CGEvent(mouseEventSource: source, mouseType: .mouseMoved, mouseCursorPosition: point, mouseButton: .left) {
@@ -219,6 +237,7 @@ public final class InputController: @unchecked Sendable {
 
     public func click(x: Double, y: Double, button: MouseButtonType = .left) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         let point = CGPoint(x: x, y: y)
         let source = CGEventSource(stateID: .hidSystemState)
         let (downType, upType, cgButton) = mouseTypes(for: button)
@@ -242,6 +261,7 @@ public final class InputController: @unchecked Sendable {
 
     public func doubleClick(x: Double, y: Double, button: MouseButtonType = .left) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         let point = CGPoint(x: x, y: y)
         let source = CGEventSource(stateID: .hidSystemState)
         let (downType, upType, cgButton) = mouseTypes(for: button)
@@ -271,6 +291,7 @@ public final class InputController: @unchecked Sendable {
 
     public func scroll(dx: Double, dy: Double, x: Double? = nil, y: Double? = nil) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         if let x = x, let y = y {
             _ = move(x: x, y: y)
         }
@@ -291,10 +312,12 @@ public final class InputController: @unchecked Sendable {
 
     public func typeText(_ text: String, intervalMs: Int = 8) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         let source = CGEventSource(stateID: .hidSystemState)
         let sleepUs = UInt32(max(0, min(intervalMs, 200)) * 1000)
 
         for scalar in text.unicodeScalars {
+            if let blocked = checkBargeInBlock(startNs: start) { return blocked }
             var utf16 = Array(String(scalar).utf16)
             guard let down = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: true),
                   let up = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: false) else {
@@ -314,6 +337,7 @@ public final class InputController: @unchecked Sendable {
 
     public func hotkey(keys: [String]) -> ActionAck {
         let start = DispatchTime.now().uptimeNanoseconds
+        if let blocked = checkBargeInBlock(startNs: start) { return blocked }
         guard !keys.isEmpty else {
             return ActionAck(ok: false, elapsedMs: Self.elapsedMs(since: start), detail: "No keys provided")
         }

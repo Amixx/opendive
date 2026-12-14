@@ -16,10 +16,16 @@ from opendive.schema import (
 
 def test_benign_actions_allowed() -> None:
     gate = SafetyGate()
-    assert gate.evaluate(ClickAction(x=100, y=100, target_label="Settings")).decision == "allow"
+    assert (
+        gate.evaluate(ClickAction(x=100, y=100, target_label="Settings")).decision
+        == "allow"
+    )
     assert gate.evaluate(CircleAction(x=100, y=100, label="Here")).decision == "allow"
     assert gate.evaluate(HotkeyAction(keys=["cmd", "k"])).decision == "allow"
-    assert gate.evaluate(TypeTextAction(text="hello world", submit=False)).decision == "allow"
+    assert (
+        gate.evaluate(TypeTextAction(text="hello world", submit=False)).decision
+        == "allow"
+    )
 
 
 def test_destructive_click_via_target_label() -> None:
@@ -69,7 +75,9 @@ def test_terminal_execution_confirm_and_catastrophic_block() -> None:
     term_snap = AXSnapshot(app_name="Terminal", bundle_id="com.apple.Terminal")
 
     # Normal submitted command in Terminal -> confirm
-    v_confirm = gate.evaluate(TypeTextAction(text="git push origin main", submit=True), term_snap)
+    v_confirm = gate.evaluate(
+        TypeTextAction(text="git push origin main", submit=True), term_snap
+    )
     assert v_confirm.decision == "confirm"
     assert v_confirm.rule == "terminal_execution"
 

@@ -22,17 +22,57 @@ mlx = [
 
 [dependency-groups]
 dev = [
+    "deptry>=0.23.0",
+    "mypy>=1.14.0",
     "pytest>=8.0",
     "pytest-asyncio>=0.24",
+    "pytest-timeout>=2.3.0",
+    "ruff>=0.9.0",
+    "vulture>=2.14",
 ]
 
 [project.scripts]
 opendive = "opendive.cli:app"
 
+[tool.uv]
+# Supply-chain cooldown: never resolve a version uploaded less than 7 days ago.
+exclude-newer = "7 days"
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/opendive"]
 
+[tool.ruff]
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+ignore = ["E501"]
+
+[tool.ruff.lint.flake8-bugbear]
+extend-immutable-calls = ["typer.Argument", "typer.Option"]
+
+[tool.mypy]
+python_version = "3.12"
+ignore_missing_imports = true
+warn_unused_configs = true
+pretty = true
+show_error_codes = true
+exclude = "(^|/)tests/"
+
+[tool.vulture]
+paths = ["src", "tests"]
+min_confidence = 100
+
+[tool.deptry]
+known_first_party = ["opendive"]
+
+[tool.deptry.package_module_name_map]
+pillow = ["PIL"]
+
 [tool.pytest.ini_options]
+addopts = "--timeout=60 -ra"
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
+xfail_strict = true
+filterwarnings = ["error"]

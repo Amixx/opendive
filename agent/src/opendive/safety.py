@@ -132,7 +132,8 @@ class SafetyGate:
         self._destructive_re = _compile_word_pattern(self.policy.destructive_keywords)
         self._external_re = _compile_word_pattern(self.policy.external_send_keywords)
         self._blocked_cmd_res = tuple(
-            re.compile(pat, re.IGNORECASE) for pat in self.policy.blocked_command_patterns
+            re.compile(pat, re.IGNORECASE)
+            for pat in self.policy.blocked_command_patterns
         )
         self._dangerous_hotkeys = frozenset(
             frozenset(_normalize_key(k) for k in combo)
@@ -231,7 +232,9 @@ class SafetyGate:
                         reason=f"Blocked catastrophic shell command pattern in typed text: {action.text!r}",
                         rule="catastrophic_command",
                     )
-            if self.policy.confirm_terminal_execution and self._is_terminal_app(snapshot):
+            if self.policy.confirm_terminal_execution and self._is_terminal_app(
+                snapshot
+            ):
                 if action.submit or "\n" in action.text or "\r" in action.text:
                     return SafetyVerdict(
                         decision="confirm",
@@ -241,4 +244,6 @@ class SafetyGate:
             return SafetyVerdict(decision="allow", reason="Benign text entry")
 
         # 4. Scroll, Circle, Wait, Done are non-destructive
-        return SafetyVerdict(decision="allow", reason=f"Non-destructive action: {action.type}")
+        return SafetyVerdict(
+            decision="allow", reason=f"Non-destructive action: {action.type}"
+        )

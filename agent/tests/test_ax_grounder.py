@@ -130,4 +130,7 @@ def test_plan_direct_actions() -> None:
 def test_multi_step_instruction_escalates_out_of_system1() -> None:
     grounder = AXGrounder()
     snap = _sample_snapshot()
-    assert grounder.plan_direct_action("click Save and then close the window", snap) is None
+    assert (
+        grounder.plan_direct_action("click Save and then close the window", snap)
+        is None
+    )

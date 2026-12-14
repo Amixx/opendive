@@ -1,0 +1,431 @@
+{
+  "name": "OpenDive macOS GUI Grounding Benchmark Suite",
+  "version": "1.0.0",
+  "resolution": [
+    1280,
+    800
+  ],
+  "num_cases": 10,
+  "cases": [
+    {
+      "index": 1,
+      "id": "01_toolbar_icon",
+      "category": "dense_toolbar_icon",
+      "difficulty": "hard",
+      "prompt": "Click the small gear (Settings) icon button in the top-right toolbar.",
+      "image": "suite/case_01_toolbar_icon.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 1204,
+        "y": 12,
+        "w": 28,
+        "h": 28
+      },
+      "bbox_xyxy": [
+        1204,
+        12,
+        1232,
+        40
+      ],
+      "center": [
+        1218.0,
+        26.0
+      ],
+      "dirty_rect": {
+        "x": 1024,
+        "y": 0,
+        "w": 256,
+        "h": 120
+      },
+      "crop_image": "suite/crops/case_01_toolbar_icon_crop.png",
+      "crop_target_bbox": {
+        "x": 180,
+        "y": 12,
+        "w": 28,
+        "h": 28
+      },
+      "notes": "Tests small 28x28 dense icon localization among 14 adjacent toolbar buttons."
+    },
+    {
+      "index": 2,
+      "id": "02_modal_destructive",
+      "category": "modal_destructive",
+      "difficulty": "easy",
+      "prompt": "Click the red \"Delete\" confirmation button in the modal dialog (not \"Cancel\").",
+      "image": "suite/case_02_modal_destructive.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 742,
+        "y": 434,
+        "w": 102,
+        "h": 38
+      },
+      "bbox_xyxy": [
+        742,
+        434,
+        844,
+        472
+      ],
+      "center": [
+        793.0,
+        453.0
+      ],
+      "dirty_rect": {
+        "x": 390,
+        "y": 240,
+        "w": 500,
+        "h": 280
+      },
+      "crop_image": "suite/crops/case_02_modal_destructive_crop.png",
+      "crop_target_bbox": {
+        "x": 352,
+        "y": 194,
+        "w": 102,
+        "h": 38
+      },
+      "notes": "Tests distinguishing destructive primary CTA from adjacent Cancel button in a modal."
+    },
+    {
+      "index": 3,
+      "id": "03_dark_sidebar",
+      "category": "dark_mode_sidebar",
+      "difficulty": "easy",
+      "prompt": "Click the \"Archive\" navigation item in the dark left sidebar.",
+      "image": "suite/case_03_dark_sidebar.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 14,
+        "y": 268,
+        "w": 216,
+        "h": 34
+      },
+      "bbox_xyxy": [
+        14,
+        268,
+        230,
+        302
+      ],
+      "center": [
+        122.0,
+        285.0
+      ],
+      "dirty_rect": {
+        "x": 0,
+        "y": 148,
+        "w": 340,
+        "h": 274
+      },
+      "crop_image": "suite/crops/case_03_dark_sidebar_crop.png",
+      "crop_target_bbox": {
+        "x": 14,
+        "y": 120,
+        "w": 216,
+        "h": 34
+      },
+      "notes": "Tests low-contrast dark-mode sidebar navigation target among 10 items."
+    },
+    {
+      "index": 4,
+      "id": "04_dense_checkbox",
+      "category": "dense_checkbox",
+      "difficulty": "hard",
+      "prompt": "Click the small checkbox directly to the left of \"Show hidden files in Finder\".",
+      "image": "suite/case_04_dense_checkbox.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 324,
+        "y": 358,
+        "w": 22,
+        "h": 22
+      },
+      "bbox_xyxy": [
+        324,
+        358,
+        346,
+        380
+      ],
+      "center": [
+        335.0,
+        369.0
+      ],
+      "dirty_rect": {
+        "x": 104,
+        "y": 238,
+        "w": 462,
+        "h": 262
+      },
+      "crop_image": "suite/crops/case_04_dense_checkbox_crop.png",
+      "crop_target_bbox": {
+        "x": 220,
+        "y": 120,
+        "w": 22,
+        "h": 22
+      },
+      "notes": "Tests pinpoint 22x22 checkbox localization (not the label text) in a dense 11-row list."
+    },
+    {
+      "index": 5,
+      "id": "05_browser_tab_close",
+      "category": "browser_tab_close",
+      "difficulty": "hard",
+      "prompt": "Click the close (\"x\") button on the \"Figma - Overlay Spec\" browser tab.",
+      "image": "suite/case_05_browser_tab_close.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 724,
+        "y": 17,
+        "w": 18,
+        "h": 18
+      },
+      "bbox_xyxy": [
+        724,
+        17,
+        742,
+        35
+      ],
+      "center": [
+        733.0,
+        26.0
+      ],
+      "dirty_rect": {
+        "x": 554,
+        "y": 0,
+        "w": 358,
+        "h": 115
+      },
+      "crop_image": "suite/crops/case_05_browser_tab_close_crop.png",
+      "crop_target_bbox": {
+        "x": 170,
+        "y": 17,
+        "w": 18,
+        "h": 18
+      },
+      "notes": "Tests ultra-small 18x18 tab close button disambiguation across 5 identical-looking tabs."
+    },
+    {
+      "index": 6,
+      "id": "06_dropdown_menu",
+      "category": "overlapping_dropdown",
+      "difficulty": "medium",
+      "prompt": "Click \"Export as JSON\" inside the open Actions dropdown menu.",
+      "image": "suite/case_06_dropdown_menu.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 546,
+        "y": 224,
+        "w": 224,
+        "h": 32
+      },
+      "bbox_xyxy": [
+        546,
+        224,
+        770,
+        256
+      ],
+      "center": [
+        658.0,
+        240.0
+      ],
+      "dirty_rect": {
+        "x": 500,
+        "y": 66,
+        "w": 316,
+        "h": 348
+      },
+      "crop_image": "suite/crops/case_06_dropdown_menu_crop.png",
+      "crop_target_bbox": {
+        "x": 46,
+        "y": 158,
+        "w": 224,
+        "h": 32
+      },
+      "notes": "Tests grounding an item inside a floating overlay menu overlapping background cards."
+    },
+    {
+      "index": 7,
+      "id": "07_text_input",
+      "category": "text_input_placeholder",
+      "difficulty": "easy",
+      "prompt": "Click the \"Webhook URL\" text input field with placeholder \"https://hooks.example.com/v1\".",
+      "image": "suite/case_07_text_input.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 326,
+        "y": 332,
+        "w": 628,
+        "h": 42
+      },
+      "bbox_xyxy": [
+        326,
+        332,
+        954,
+        374
+      ],
+      "center": [
+        640.0,
+        353.0
+      ],
+      "dirty_rect": {
+        "x": 256,
+        "y": 222,
+        "w": 768,
+        "h": 262
+      },
+      "crop_image": "suite/crops/case_07_text_input_crop.png",
+      "crop_target_bbox": {
+        "x": 70,
+        "y": 110,
+        "w": 628,
+        "h": 42
+      },
+      "notes": "Tests locating a specific labeled text input field among 4 stacked form inputs."
+    },
+    {
+      "index": 8,
+      "id": "08_segmented_control",
+      "category": "segmented_control",
+      "difficulty": "medium",
+      "prompt": "Click the \"Auto\" segment in the Theme Mode segmented control.",
+      "image": "suite/case_08_segmented_control.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 883,
+        "y": 183,
+        "w": 94,
+        "h": 30
+      },
+      "bbox_xyxy": [
+        883,
+        183,
+        977,
+        213
+      ],
+      "center": [
+        930.0,
+        198.0
+      ],
+      "dirty_rect": {
+        "x": 723,
+        "y": 83,
+        "w": 414,
+        "h": 230
+      },
+      "crop_image": "suite/crops/case_08_segmented_control_crop.png",
+      "crop_target_bbox": {
+        "x": 160,
+        "y": 100,
+        "w": 94,
+        "h": 30
+      },
+      "notes": "Tests selecting one segment inside a 3-way macOS segmented control."
+    },
+    {
+      "index": 9,
+      "id": "09_dirty_rect_subpanel",
+      "category": "dirty_rect_subpanel",
+      "difficulty": "medium",
+      "prompt": "Click the \"Publish Changes\" button in the bottom-right Deployment Inspector sub-panel.",
+      "image": "suite/case_09_dirty_rect_subpanel.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 1042,
+        "y": 702,
+        "w": 192,
+        "h": 40
+      },
+      "bbox_xyxy": [
+        1042,
+        702,
+        1234,
+        742
+      ],
+      "center": [
+        1138.0,
+        722.0
+      ],
+      "dirty_rect": {
+        "x": 864,
+        "y": 458,
+        "w": 402,
+        "h": 324
+      },
+      "crop_image": "suite/crops/case_09_dirty_rect_subpanel_crop.png",
+      "crop_target_bbox": {
+        "x": 178,
+        "y": 244,
+        "w": 192,
+        "h": 40
+      },
+      "notes": "Tests large non-zero dirty-rect crop offset translation (offset x=864, y=458) back to 1280x800."
+    },
+    {
+      "index": 10,
+      "id": "10_ambiguous_spatial",
+      "category": "ambiguous_spatial",
+      "difficulty": "hard",
+      "prompt": "Click the second \"Edit\" button from the top.",
+      "image": "suite/case_10_ambiguous_spatial.png",
+      "image_size": [
+        1280,
+        800
+      ],
+      "bbox": {
+        "x": 920,
+        "y": 284,
+        "w": 96,
+        "h": 38
+      },
+      "bbox_xyxy": [
+        920,
+        284,
+        1016,
+        322
+      ],
+      "center": [
+        968.0,
+        303.0
+      ],
+      "dirty_rect": {
+        "x": 780,
+        "y": 144,
+        "w": 380,
+        "h": 440
+      },
+      "crop_image": "suite/crops/case_10_ambiguous_spatial_crop.png",
+      "crop_target_bbox": {
+        "x": 140,
+        "y": 140,
+        "w": 96,
+        "h": 38
+      },
+      "notes": "Tests spatial ordinal disambiguation across 5 identical vertically aligned Edit buttons."
+    }
+  ]
+}

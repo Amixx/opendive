@@ -13,7 +13,11 @@ import typer
 from rich.console import Console
 from rich.table import Table
 
-from opendive.host_client import DEFAULT_SOCKET_PATH, HostClientError, UnixSocketHostClient
+from opendive.host_client import (
+    DEFAULT_SOCKET_PATH,
+    HostClientError,
+    UnixSocketHostClient,
+)
 from opendive.loop import AgentLoop, LoopConfig
 from opendive.providers.ax_grounder import AXGrounder
 from opendive.providers.local_vlm import (
@@ -84,7 +88,9 @@ async def _run_doctor(socket_path: str) -> None:
     ):
         val = os.environ.get(env_var)
         if val:
-            table.add_row(label, "[green]CONFIGURED[/green]", f"{env_var} set (len={len(val)})")
+            table.add_row(
+                label, "[green]CONFIGURED[/green]", f"{env_var} set (len={len(val)})"
+            )
         else:
             table.add_row(label, "[dim]NOT SET[/dim]", f"{env_var} not set")
 
@@ -93,11 +99,19 @@ async def _run_doctor(socket_path: str) -> None:
         ("mlx_vlm.server", "http://localhost:8080/v1/models"),
         ("Ollama", "http://localhost:11434/v1/models"),
     ]
-    if DEFAULT_LOCAL_BASE_URL not in ("http://localhost:8080/v1", "http://localhost:11434/v1"):
-        local_endpoints.insert(0, ("OPENDIVE_LOCAL_VLM_URL", f"{DEFAULT_LOCAL_BASE_URL.rstrip('/')}/models"))
+    if DEFAULT_LOCAL_BASE_URL not in (
+        "http://localhost:8080/v1",
+        "http://localhost:11434/v1",
+    ):
+        local_endpoints.insert(
+            0,
+            ("OPENDIVE_LOCAL_VLM_URL", f"{DEFAULT_LOCAL_BASE_URL.rstrip('/')}/models"),
+        )
 
-    results = await asyncio.gather(*(_check_http_server(url) for _, url in local_endpoints))
-    for (name, url), (ok, detail) in zip(local_endpoints, results):
+    results = await asyncio.gather(
+        *(_check_http_server(url) for _, url in local_endpoints)
+    )
+    for (name, url), (ok, detail) in zip(local_endpoints, results, strict=True):
         status = "[green]UP[/green]" if ok else "[dim]DOWN[/dim]"
         table.add_row(f"Local Server ({name})", status, f"{url} — {detail}")
 
@@ -106,7 +120,9 @@ async def _run_doctor(socket_path: str) -> None:
     table.add_row(
         "mlx_vlm (in-process)",
         "[green]INSTALLED[/green]" if mlx_ok else "[dim]NOT INSTALLED[/dim]",
-        "Ready for in-process Apple Silicon VLM" if mlx_ok else "Install with `uv sync --extra mlx`",
+        "Ready for in-process Apple Silicon VLM"
+        if mlx_ok
+        else "Install with `uv sync --extra mlx`",
     )
 
     console.print(table)
@@ -114,7 +130,9 @@ async def _run_doctor(socket_path: str) -> None:
 
 @app.command()
 def doctor(
-    socket: str = typer.Option(DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."),
+    socket: str = typer.Option(
+        DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."
+    ),
 ) -> None:
     """Check host socket, remote API keys, local VLM servers, and mlx_vlm availability."""
     asyncio.run(_run_doctor(socket))
@@ -122,28 +140,44 @@ def doctor(
 
 @app.command()
 def run(
-    instruction: str = typer.Argument(..., help="Natural-language GUI instruction to execute."),
+    instruction: str = typer.Argument(
+        ..., help="Natural-language GUI instruction to execute."
+    ),
     mode: Literal["ax", "local", "remote", "hybrid"] = typer.Option(
         "hybrid",
         "--mode",
         help="Execution mode: ax | local | remote | hybrid.",
     ),
-    dry_run: bool = typer.Option(False, "--dry-run", help="Plan and draw overlays without sending input events."),
-    max_steps: int = typer.Option(8, "--max-steps", min=1, max=50, help="Maximum agent steps."),
-    socket: str = typer.Option(DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."),
-    local_url: str = typer.Option(DEFAULT_LOCAL_BASE_URL, "--local-url", help="Local OpenAI-compatible VLM URL."),
-    local_model: str = typer.Option(DEFAULT_LOCAL_MODEL, "--local-model", help="Local VLM model name."),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Plan and draw overlays without sending input events."
+    ),
+    max_steps: int = typer.Option(
+        8, "--max-steps", min=1, max=50, help="Maximum agent steps."
+    ),
+    socket: str = typer.Option(
+        DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."
+    ),
+    local_url: str = typer.Option(
+        DEFAULT_LOCAL_BASE_URL, "--local-url", help="Local OpenAI-compatible VLM URL."
+    ),
+    local_model: str = typer.Option(
+        DEFAULT_LOCAL_MODEL, "--local-model", help="Local VLM model name."
+    ),
 ) -> None:
     """Run a GUI instruction through the hybrid System 1 + System 2 agent loop."""
 
     async def _exec() -> None:
         host = UnixSocketHostClient(socket_path=socket)
-        local_vlm = LocalVLMProvider(transport="openai_server", model=local_model, base_url=local_url)
+        local_vlm = LocalVLMProvider(
+            transport="openai_server", model=local_model, base_url=local_url
+        )
         remote_vlm = RemoteVLMProvider()
         remote_provider = remote_vlm if remote_vlm.is_configured else None
 
         def _confirm(action: Action, verdict: SafetyVerdict) -> bool:
-            console.print(f"[bold yellow]Safety confirmation required:[/bold yellow] {verdict.reason}")
+            console.print(
+                f"[bold yellow]Safety confirmation required:[/bold yellow] {verdict.reason}"
+            )
             console.print(f"  Action: {action.model_dump(exclude_none=True)}")
             return typer.confirm("Proceed?", default=False)
 
@@ -172,7 +206,9 @@ def run(
         if result.completed:
             console.print(f"[bold green]Completed:[/bold green] {result.final_summary}")
         else:
-            console.print(f"[bold yellow]Stopped:[/bold yellow] {result.aborted_reason}")
+            console.print(
+                f"[bold yellow]Stopped:[/bold yellow] {result.aborted_reason}"
+            )
             raise typer.Exit(code=1)
 
     asyncio.run(_exec())
@@ -180,12 +216,44 @@ def run(
 
 def _build_synthetic_snapshot(num_elements: int = 60) -> AXSnapshot:
     elements: list[AXElement] = [
-        AXElement(id="btn_save", role="AXButton", title="Save Changes", frame=Rect(x=1200, y=80, width=110, height=32)),
-        AXElement(id="btn_settings", role="AXButton", title="Settings", description="Open application settings", frame=Rect(x=40, y=820, width=90, height=30)),
-        AXElement(id="btn_delete", role="AXButton", title="Delete Project", frame=Rect(x=1100, y=600, width=130, height=32)),
-        AXElement(id="btn_send", role="AXButton", title="Send Message", frame=Rect(x=1250, y=830, width=120, height=34)),
-        AXElement(id="field_search", role="AXSearchField", title="Search", description="Search files and symbols", frame=Rect(x=500, y=40, width=320, height=28)),
-        AXElement(id="tab_network", role="AXTab", title="Network", frame=Rect(x=240, y=90, width=80, height=26)),
+        AXElement(
+            id="btn_save",
+            role="AXButton",
+            title="Save Changes",
+            frame=Rect(x=1200, y=80, width=110, height=32),
+        ),
+        AXElement(
+            id="btn_settings",
+            role="AXButton",
+            title="Settings",
+            description="Open application settings",
+            frame=Rect(x=40, y=820, width=90, height=30),
+        ),
+        AXElement(
+            id="btn_delete",
+            role="AXButton",
+            title="Delete Project",
+            frame=Rect(x=1100, y=600, width=130, height=32),
+        ),
+        AXElement(
+            id="btn_send",
+            role="AXButton",
+            title="Send Message",
+            frame=Rect(x=1250, y=830, width=120, height=34),
+        ),
+        AXElement(
+            id="field_search",
+            role="AXSearchField",
+            title="Search",
+            description="Search files and symbols",
+            frame=Rect(x=500, y=40, width=320, height=28),
+        ),
+        AXElement(
+            id="tab_network",
+            role="AXTab",
+            title="Network",
+            frame=Rect(x=240, y=90, width=80, height=26),
+        ),
     ]
     for i in range(len(elements), num_elements):
         elements.append(
@@ -194,7 +262,12 @@ def _build_synthetic_snapshot(num_elements: int = 60) -> AXSnapshot:
                 role="AXButton" if i % 3 == 0 else "AXStaticText",
                 title=f"Workspace Item {i}",
                 description=f"Secondary toolbar control {i}",
-                frame=Rect(x=float((i * 47) % 1300), y=float((i * 31) % 820), width=100.0, height=28.0),
+                frame=Rect(
+                    x=float((i * 47) % 1300),
+                    y=float((i * 31) % 820),
+                    width=100.0,
+                    height=28.0,
+                ),
             )
         )
     return AXSnapshot(
@@ -215,8 +288,16 @@ def _percentile(sorted_vals: list[float], pct: float) -> float:
 
 @app.command()
 def bench(
-    iterations: int = typer.Option(1000, "--iterations", min=50, max=50000, help="Benchmark iterations per suite."),
-    elements: int = typer.Option(60, "--elements", min=10, max=500, help="Number of AX elements in synthetic tree."),
+    iterations: int = typer.Option(
+        1000, "--iterations", min=50, max=50000, help="Benchmark iterations per suite."
+    ),
+    elements: int = typer.Option(
+        60,
+        "--elements",
+        min=10,
+        max=500,
+        help="Number of AX elements in synthetic tree.",
+    ),
 ) -> None:
     """Run synthetic AX grounding and SafetyGate microbenchmarks and print p50/p95 latency."""
     snapshot = _build_synthetic_snapshot(num_elements=elements)
@@ -263,7 +344,9 @@ def bench(
     ax_sorted = sorted(ax_latencies_ms)
     safety_sorted = sorted(safety_latencies_ms)
 
-    table = Table(title=f"OpenDive Local Microbenchmarks ({iterations} iters, {elements} AX elements)")
+    table = Table(
+        title=f"OpenDive Local Microbenchmarks ({iterations} iters, {elements} AX elements)"
+    )
     table.add_column("Benchmark", style="bold cyan")
     table.add_column("p50 (ms)", justify="right")
     table.add_column("p95 (ms)", justify="right")

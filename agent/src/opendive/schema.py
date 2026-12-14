@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Annotated, Literal, Union
+from typing import Annotated, Literal
 
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, TypeAdapter
 
@@ -66,7 +66,9 @@ class AXSnapshot(BaseModel):
 
     model_config = ConfigDict(populate_by_name=True)
 
-    app_name: str = Field(default="", validation_alias=AliasChoices("app_name", "appName"))
+    app_name: str = Field(
+        default="", validation_alias=AliasChoices("app_name", "appName")
+    )
     bundle_id: str | None = Field(
         default=None, validation_alias=AliasChoices("bundle_id", "appBundleId")
     )
@@ -91,7 +93,9 @@ class AXSnapshot(BaseModel):
     def element_at(self, point: Point) -> AXElement | None:
         """Return the smallest enabled element whose frame contains `point`."""
         matches = [
-            el for el in self.elements if el.enabled and el.frame.area > 0 and el.frame.contains(point)
+            el
+            for el in self.elements
+            if el.enabled and el.frame.area > 0 and el.frame.contains(point)
         ]
         if not matches:
             return None
@@ -188,16 +192,14 @@ class DoneAction(BaseModel):
 
 
 Action = Annotated[
-    Union[
-        ClickAction,
-        DoubleClickAction,
-        TypeTextAction,
-        HotkeyAction,
-        ScrollAction,
-        CircleAction,
-        WaitAction,
-        DoneAction,
-    ],
+    ClickAction
+    | DoubleClickAction
+    | TypeTextAction
+    | HotkeyAction
+    | ScrollAction
+    | CircleAction
+    | WaitAction
+    | DoneAction,
     Field(discriminator="type"),
 ]
 

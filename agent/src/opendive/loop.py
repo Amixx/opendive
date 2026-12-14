@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Awaitable, Callable, Literal
+from typing import Literal
 
 from opendive.host_client import HostClient
 from opendive.providers.ax_grounder import AXGrounder
@@ -130,21 +131,30 @@ class AgentLoop:
         if mode == "remote":
             if self.remote_vlm is None:
                 return None, False, "no_remote_vlm_configured"
-            plan = await self.remote_vlm.plan_step(instruction, snapshot, frame, history)
+            plan = await self.remote_vlm.plan_step(
+                instruction, snapshot, frame, history
+            )
             return plan, False, None
 
         # hybrid / auto: try local VLM first, then escalate to remote VLM
         if self.local_vlm is not None:
             try:
-                plan = await self.local_vlm.plan_step(instruction, snapshot, frame, history)
-                if plan.confidence >= self.config.ax_confidence_threshold or self.remote_vlm is None:
+                plan = await self.local_vlm.plan_step(
+                    instruction, snapshot, frame, history
+                )
+                if (
+                    plan.confidence >= self.config.ax_confidence_threshold
+                    or self.remote_vlm is None
+                ):
                     return plan, False, None
             except Exception:
                 if self.remote_vlm is None:
                     raise
 
         if self.remote_vlm is not None:
-            plan = await self.remote_vlm.plan_step(instruction, snapshot, frame, history)
+            plan = await self.remote_vlm.plan_step(
+                instruction, snapshot, frame, history
+            )
             return plan, False, None
 
         return None, False, "no_vlm_configured"
@@ -296,7 +306,11 @@ class AgentLoop:
                 )
 
             # 6. Draw live highlight/circle overlay on target coordinates
-            color = action.color if isinstance(action, CircleAction) else self.config.highlight_color
+            color = (
+                action.color
+                if isinstance(action, CircleAction)
+                else self.config.highlight_color
+            )
             await self._draw_overlay_for_action(action, snapshot, color=color)
 
             # 7. Final override check immediately before executing input event

@@ -14,10 +14,15 @@ swiftc -swift-version 6 \
   -O \
   -framework AppKit \
   -framework ApplicationServices \
-  -framework ScreenCaptureKit \
+  -framework AVFoundation \
   -framework CoreGraphics \
+  -framework CoreMedia \
+  -framework CoreVideo \
   -framework ImageIO \
+  -framework ScreenCaptureKit \
+  -framework Speech \
   -framework UniformTypeIdentifiers \
+  -framework VideoToolbox \
   Sources/OpenDiveHost/*.swift \
   -o .build/debug/opendive-host
 
