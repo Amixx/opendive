@@ -13,3 +13,4 @@ To add a decision, write `decisions/YYYY-MM-DD-<area>-<short-kebab-slug>.md` wit
 - **[VOICE]** [Use native Apple SpeechAnalyzer in Swift host with AX contextualStrings](decisions/2026-12-14-voice-apple-speechanalyzer-in-swift-host.md)
 - **[BARGE-IN]** [Use two-stage barge-in: 96 ms VAD soft-pause then partial transcript confirmation](decisions/2026-12-14-bargein-two-stage-vad-soft-pause-then-partial-confirm.md)
 - **[MODELS]** [Benchmark top 5 local open-weight VLMs head-to-head on 16 GB M1 Pro before locking default](decisions/2026-12-14-models-benchmark-top-5-local-vlms-on-16gb-m1-pro.md)
+- **[REPO]** [Use cheap Ubuntu-only CI for agent checks and simple sibling worktrees](decisions/2026-12-14-repo-cheap-ubuntu-ci-and-simple-worktrees.md)
