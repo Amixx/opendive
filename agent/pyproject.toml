@@ -1,0 +1,38 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "opendive-agent"
+version = "0.1.0"
+description = "Hybrid System 1 (AX) + System 2 (Local/Remote VLM) macOS GUI agent core for OpenDive"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.7",
+    "httpx>=0.27",
+    "pillow>=10.0",
+    "typer>=0.12",
+    "rich>=13.0",
+]
+
+[project.optional-dependencies]
+mlx = [
+    "mlx-vlm>=0.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
+    "pytest-asyncio>=0.24",
+]
+
+[project.scripts]
+opendive = "opendive.cli:app"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/opendive"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]

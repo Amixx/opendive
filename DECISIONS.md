@@ -1,0 +1,12 @@
+# DECISIONS
+
+Append-only log of decisions that shape OpenDive. Each decision is one file under `decisions/`; this page indexes them by date, newest at the bottom. To reverse a decision, add a new one and mark the old index entry `(superseded)` without rewriting the old note.
+
+To add a decision, write `decisions/YYYY-MM-DD-<area>-<short-kebab-slug>.md` with an H1 title, a `YYYY-MM-DD — **[AREA]**` line, the decision, and its `_Why._`. Append one link to the matching date section below, or add a new date section at the end.
+
+## 2026-12-14
+
+- **[ARCH]** [Split native macOS host (Swift) from agent brain (Python) over Unix socket](decisions/2026-12-14-arch-swift-host-python-agent-split.md)
+- **[MODELS]** [Support both local MLX/server VLMs and remote VLMs behind one provider interface](decisions/2026-12-14-models-dual-local-and-remote-vlm-interface.md)
+- **[GROUNDING]** [Use AX-first System 1 grounding before escalating to VLM](decisions/2026-12-14-grounding-ax-first-before-vlm.md)
+- **[SAFETY]** [Tag synthetic CGEvents and trip instant override on physical mouse movement](decisions/2026-12-14-safety-physical-mouse-override-and-action-gate.md)

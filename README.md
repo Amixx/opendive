@@ -7,11 +7,11 @@
 *Real-time voice & screen computer-use for macOS — zero cloud surveillance, zero weekly hour caps, bring your own models.*
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Status: Early Alpha](https://img.shields.io/badge/Status-Pre--Alpha-orange.svg)](#roadmap)
+[![Status: Early Alpha](https://img.shields.io/badge/Status-Pre--Alpha-orange.svg)](ROADMAP.md)
 [![Platform: macOS](https://img.shields.io/badge/Platform-macOS%20(Apple%20Silicon)-black.svg)](#)
 [![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
 
-[Why OpenDive?](#why-opendive) • [Architecture](#architecture) • [Roadmap](#roadmap) • [Contributing](#contributing)
+[Why OpenDive?](#why-opendive) • [Architecture](ARCHITECTURE.md) • [Roadmap](ROADMAP.md) • [Decisions](DECISIONS.md) • [Contributing](#contributing)
 
 </div>
 
@@ -48,64 +48,11 @@ But Skydive comes with two dealbreakers for daily-driver and enterprise use:
 
 ---
 
-## Architecture
+## Docs
 
-OpenDive is designed around four decoupled layers so every piece can be benchmarked, swapped, and upgraded independently:
-
-```mermaid
-flowchart LR
-    subgraph OS["1. Native OS Layer (Swift / macOS)"]
-        SC["ScreenCaptureKit\n(Frame Deltas)"]
-        AX["AXUIElement\n(Live UI Tree)"]
-        MIC["AVAudioEngine\n(Streaming Mic)"]
-        INJ["CGEvent Injector\n+ Mouse Override"]
-        OVL["Transparent Overlay\n(Annotations / Circles)"]
-    end
-
-    subgraph S1["2. System 1 — Fast Reflexes"]
-        ASR["Streaming ASR\n(Local VAD + STT)"]
-        GRD["Fast GUI Grounder\n(Local VLM / AX Matcher)"]
-        SAFE["Local Safety Gate\n(Destructive Action Pause)"]
-    end
-
-    subgraph S2["3. System 2 — Reasoning & Planning"]
-        PLAN["Multimodal Planner\n(Local MLX / vLLM or BYO Cloud)"]
-    end
-
-    SC --> GRD
-    AX --> GRD
-    MIC --> ASR
-    ASR --> PLAN
-    ASR --> GRD
-    GRD --> SAFE
-    PLAN --> GRD
-    SAFE --> INJ
-    GRD --> OVL
-    PLAN --> OVL
-```
-
----
-
-## Roadmap
-
-OpenDive is being built in the open from day one. Here is the path from zero to daily-driver:
-
-- [ ] **Phase 1 — Native macOS Spine (`opendive-mac`)**
-  - [ ] `ScreenCaptureKit` live frame capture with tile/region delta detection
-  - [ ] `AXUIElement` live accessibility tree snapshotter for the frontmost app
-  - [ ] `CGEvent` mouse/keyboard injector with instant physical-mouse override detection
-  - [ ] Always-on-top click-through transparent overlay window (draw circles, arrows, labels)
-- [ ] **Phase 2 — Voice & Reflex Loop**
-  - [ ] Low-latency local VAD + streaming speech-to-text (barge-in / "wait, stop" support)
-  - [ ] Fast local grounding pipeline (AX-first + open-weight GUI grounder fallback like UI-TARS / Qwen-VL)
-  - [ ] Sub-second single-command execution ("click the export button", "circle the layer mask")
-- [ ] **Phase 3 — Synchronous Agent & Safety**
-  - [ ] Hybrid System 1 / System 2 orchestrator with mid-action user steering
-  - [ ] Local safety policy gate pausing destructive/external actions
-  - [ ] Support for both 100% local (Apple Silicon MLX / Ollama / vLLM) and BYO Realtime/VLM APIs
-- [ ] **Phase 4 — Cross-Platform & Ecosystem**
-  - [ ] Windows (Desktop Duplication API + UI Automation) & Linux (Wayland/X11) backends
-  - [ ] Plugin/skill hooks for dense pro apps (Blender, Photoshop, Figma, DAWs, browsers)
+- **[Architecture](ARCHITECTURE.md)** — Four-layer system diagram and Swift host / Python agent split.
+- **[Roadmap](ROADMAP.md)** — Phased milestones from native macOS spine to cross-platform daily driver.
+- **[Decisions](DECISIONS.md)** — Append-only log of architecture and product decisions.
 
 ---
 
