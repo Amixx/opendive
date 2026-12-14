@@ -46,6 +46,9 @@ class LoopConfig:
     warning_color: str = "#f59e0b"
     block_color: str = "#ef4444"
     highlight_duration_ms: int = 1200
+    check_voice_barge_in: bool = False
+    barge_in_soft_pause_timeout_s: float = 0.35
+    barge_in_poll_interval_s: float = 0.04
 
 
 @dataclass
@@ -88,6 +91,23 @@ class AgentLoop:
         overridden = bool(status.get("overridden", False))
         reason = status.get("reason")
         return overridden, str(reason) if reason else None
+
+    async def _check_voice_barge_in(self) -> str | None:
+        """Honor two-stage voice barge-in: soft-pause on VAD onset, abort on stop keyword."""
+        if not self.config.check_voice_barge_in:
+            return None
+        waited = 0.0
+        while True:
+            status = await self.host.voice_status()
+            state = str(status.get("bargeInState") or "none")
+            if state == "aborted":
+                return "voice_barge_in:aborted"
+            if state != "soft_paused":
+                return None
+            if waited >= self.config.barge_in_soft_pause_timeout_s:
+                return None
+            await asyncio.sleep(self.config.barge_in_poll_interval_s)
+            waited += self.config.barge_in_poll_interval_s
 
     async def _ask_confirmation(self, action: Action, verdict: SafetyVerdict) -> bool:
         if self.confirm_callback is None:
@@ -313,13 +333,23 @@ class AgentLoop:
             )
             await self._draw_overlay_for_action(action, snapshot, color=color)
 
-            # 7. Final override check immediately before executing input event
+            # 7. Final override + two-stage voice barge-in check immediately before execution
             overridden, reason = await self._is_overridden()
             if overridden:
                 await self.host.overlay_clear()
                 return LoopResult(
                     completed=False,
                     aborted_reason=f"human_override:{reason or 'physical_mouse_moved'}",
+                    steps=steps,
+                    actions_executed=executed,
+                )
+
+            barge_in_abort = await self._check_voice_barge_in()
+            if barge_in_abort is not None:
+                await self.host.overlay_clear()
+                return LoopResult(
+                    completed=False,
+                    aborted_reason=barge_in_abort,
                     steps=steps,
                     actions_executed=executed,
                 )

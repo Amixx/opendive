@@ -39,6 +39,7 @@ from opendive.schema import (
     StepTelemetry,
     TypeTextAction,
 )
+from opendive.voice import VoiceSession
 
 app = typer.Typer(
     name="opendive",
@@ -376,3 +377,76 @@ def bench(
     )
 
     console.print(table)
+
+
+@app.command()
+def listen(
+    mode: Literal["ax", "local", "remote", "hybrid"] = typer.Option(
+        "hybrid", "--mode", help="Execution mode for spoken commands."
+    ),
+    dry_run: bool = typer.Option(
+        False, "--dry-run", help="Plan and draw overlays without injecting input."
+    ),
+    socket: str = typer.Option(
+        DEFAULT_SOCKET_PATH, "--socket", help="Path to opendive-host Unix socket."
+    ),
+    local_base_url: str = typer.Option(
+        DEFAULT_LOCAL_BASE_URL, "--local-base-url", help="Local VLM base URL."
+    ),
+    local_model: str = typer.Option(
+        DEFAULT_LOCAL_MODEL, "--local-model", help="Local VLM model name."
+    ),
+) -> None:
+    """Start live on-device voice listening with AX biasing and two-stage barge-in."""
+
+    async def _listen_async() -> None:
+        host = UnixSocketHostClient(socket_path=socket)
+        local_vlm = (
+            LocalVLMProvider(
+                transport="openai_server", base_url=local_base_url, model=local_model
+            )
+            if mode in ("local", "hybrid")
+            else None
+        )
+        remote_candidate = RemoteVLMProvider()
+        remote_vlm = (
+            remote_candidate
+            if mode in ("remote", "hybrid") and remote_candidate.is_configured
+            else None
+        )
+        loop = AgentLoop(
+            host,
+            local_vlm=local_vlm,
+            remote_vlm=remote_vlm,
+            config=LoopConfig(
+                mode=mode,
+                dry_run=dry_run,
+                check_voice_barge_in=True,
+            ),
+        )
+        session = VoiceSession(
+            host,
+            loop,
+            on_partial=lambda text: console.print(f"[dim]… {text}[/dim]"),
+            on_utterance=lambda text: console.print(f"[bold cyan]▶ {text}[/bold cyan]"),
+            on_result=lambda _text, res: console.print(
+                f"[green]✓ {res.final_summary}[/green]"
+                if res.completed
+                else f"[yellow]■ {res.aborted_reason}[/yellow]"
+            ),
+        )
+        console.print(
+            f"[bold green]Listening via opendive-host[/bold green] (mode={mode}, dry_run={dry_run}). Press Ctrl+C to stop."
+        )
+        try:
+            await session.run_forever()
+        finally:
+            await host.close()
+
+    try:
+        asyncio.run(_listen_async())
+    except KeyboardInterrupt:
+        console.print("\n[dim]Stopped listening.[/dim]")
+    except HostClientError as exc:
+        console.print(f"[red]Host connection error:[/red] {exc}")
+        raise typer.Exit(code=1) from exc

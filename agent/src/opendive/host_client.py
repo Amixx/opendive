@@ -90,6 +90,21 @@ class HostClient(ABC):
     @abstractmethod
     async def reset_override(self) -> dict[str, Any]: ...
 
+    @abstractmethod
+    async def voice_start(self) -> dict[str, Any]: ...
+
+    @abstractmethod
+    async def voice_stop(self) -> dict[str, Any]: ...
+
+    @abstractmethod
+    async def voice_status(self) -> dict[str, Any]: ...
+
+    @abstractmethod
+    async def voice_set_context(self, strings: list[str]) -> dict[str, Any]: ...
+
+    @abstractmethod
+    async def voice_clear_barge_in(self) -> dict[str, Any]: ...
+
     async def close(self) -> None:  # noqa: B027
         """Close any underlying transport resources."""
 
@@ -268,6 +283,21 @@ class UnixSocketHostClient(HostClient):
     async def reset_override(self) -> dict[str, Any]:
         return await self.call("reset_override")
 
+    async def voice_start(self) -> dict[str, Any]:
+        return await self.call("voice_start")
+
+    async def voice_stop(self) -> dict[str, Any]:
+        return await self.call("voice_stop")
+
+    async def voice_status(self) -> dict[str, Any]:
+        return await self.call("voice_status")
+
+    async def voice_set_context(self, strings: list[str]) -> dict[str, Any]:
+        return await self.call("voice_set_context", {"strings": strings})
+
+    async def voice_clear_barge_in(self) -> dict[str, Any]:
+        return await self.call("voice_clear_barge_in")
+
 
 class MockHostClient(HostClient):
     """Deterministic in-memory host client for unit tests and offline benchmarks."""
@@ -298,6 +328,13 @@ class MockHostClient(HostClient):
         self.overridden = overridden
         self.override_after_checks = override_after_checks
         self._override_checks = 0
+        self.voice_running = False
+        self.barge_in_state = "none"
+        self.barge_in_sequence: list[str] = []
+        self.partial_transcript = ""
+        self.final_transcript = ""
+        self.last_transcript_ms = 0.0
+        self.context_strings: list[str] = []
         self.calls: list[tuple[str, dict[str, Any]]] = []
 
     def _record(
@@ -409,3 +446,32 @@ class MockHostClient(HostClient):
         self.overridden = False
         self._override_checks = 0
         return self._record("reset_override")
+
+    async def voice_start(self) -> dict[str, Any]:
+        self.voice_running = True
+        return self._record("voice_start")
+
+    async def voice_stop(self) -> dict[str, Any]:
+        self.voice_running = False
+        return self._record("voice_stop")
+
+    async def voice_status(self) -> dict[str, Any]:
+        if self.barge_in_sequence:
+            self.barge_in_state = self.barge_in_sequence.pop(0)
+        self._record("voice_status")
+        return {
+            "running": self.voice_running,
+            "vadActive": self.barge_in_state == "soft_paused",
+            "bargeInState": self.barge_in_state,
+            "partialTranscript": self.partial_transcript,
+            "finalTranscript": self.final_transcript,
+            "lastTranscriptMs": self.last_transcript_ms,
+        }
+
+    async def voice_set_context(self, strings: list[str]) -> dict[str, Any]:
+        self.context_strings = list(strings)
+        return self._record("voice_set_context", {"strings": list(strings)})
+
+    async def voice_clear_barge_in(self) -> dict[str, Any]:
+        self.barge_in_state = "none"
+        return self._record("voice_clear_barge_in")
