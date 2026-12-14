@@ -8,7 +8,14 @@ import os
 from abc import ABC, abstractmethod
 from typing import Any
 
-from opendive.schema import AXSnapshot, FrameCapture, Rect
+from opendive.schema import (
+    AXSnapshot,
+    FrameCapture,
+    Point,
+    PointerHistory,
+    PointerSample,
+    Rect,
+)
 
 DEFAULT_SOCKET_PATH = os.environ.get("OPENDIVE_HOST_SOCKET", "/tmp/opendive-host.sock")
 
@@ -161,6 +168,9 @@ class HostClient(ABC):
 
     @abstractmethod
     async def voice_clear_barge_in(self) -> dict[str, Any]: ...
+
+    @abstractmethod
+    async def pointer_history(self, window_ms: int = 3000) -> PointerHistory: ...
 
     async def close(self) -> None:  # noqa: B027
         """Close any underlying transport resources."""
@@ -446,6 +456,10 @@ class UnixSocketHostClient(HostClient):
     async def voice_clear_barge_in(self) -> dict[str, Any]:
         return await self.call("voice_clear_barge_in")
 
+    async def pointer_history(self, window_ms: int = 3000) -> PointerHistory:
+        res = await self.call("pointer_history", {"windowMs": window_ms})
+        return PointerHistory.model_validate(res)
+
 
 class MockHostClient(HostClient):
     """Deterministic in-memory host client for unit tests and offline benchmarks."""
@@ -728,3 +742,11 @@ class MockHostClient(HostClient):
     async def voice_clear_barge_in(self) -> dict[str, Any]:
         self.barge_in_state = "none"
         return self._record("voice_clear_barge_in")
+
+    async def pointer_history(self, window_ms: int = 3000) -> PointerHistory:
+        self._record("pointer_history", {"windowMs": window_ms})
+        return PointerHistory(
+            samples=[PointerSample(x=100.0, y=100.0, timestamp_ms=1000)],
+            current=Point(x=100.0, y=100.0),
+            dwell_ms=120,
+        )

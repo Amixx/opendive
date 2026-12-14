@@ -97,6 +97,11 @@ async def main() -> None:
         ax = await client.ax_snapshot()
         print(f"PASS: ax_snapshot (app={ax.app_name!r}, elements={len(ax.elements)}, {ax.elapsed_ms:.2f}ms)")
 
+        # Pointer history ring buffer contract
+        ph = await client.pointer_history(window_ms=3000)
+        assert len(ph.samples) >= 1, f"expected >=1 pointer sample: {ph}"
+        print(f"PASS: pointer_history (samples={len(ph.samples)}, dwell={ph.dwell_ms}ms)")
+
         # Voice status contract (finalUtteranceId + bargeInGeneration)
         vctx = await client.voice_set_context(["Export", "Cancel"])
         assert vctx.get("ok") is True, f"voice_set_context failed: {vctx}"

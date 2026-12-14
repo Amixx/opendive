@@ -6,6 +6,7 @@ import asyncio
 import os
 import statistics
 import time
+from pathlib import Path
 from typing import Literal
 
 import httpx
@@ -39,6 +40,7 @@ from opendive.schema import (
     StepTelemetry,
     TypeTextAction,
 )
+from opendive.traces import DEFAULT_TRACES_DIR, TraceRecorder, summarize_traces
 from opendive.voice import VoiceSession
 
 app = typer.Typer(
@@ -171,6 +173,11 @@ def run(
     local_model: str = typer.Option(
         DEFAULT_LOCAL_MODEL, "--local-model", help="Local VLM model name."
     ),
+    record_traces: bool = typer.Option(
+        False,
+        "--record-traces",
+        help="Opt-in: append sanitized JSONL run traces under ~/.opendive/traces/.",
+    ),
 ) -> None:
     """Run a GUI instruction through the hybrid System 1 + System 2 agent loop."""
 
@@ -196,7 +203,10 @@ def run(
             console.print(f"  Action: {action.model_dump(exclude_none=True)}")
             return typer.confirm("Proceed?", default=False)
 
+        step_actions: list[tuple[StepTelemetry, Action]] = []
+
         def _on_step(tel: StepTelemetry, action: Action) -> None:
+            step_actions.append((tel, action))
             console.print(
                 f"[cyan]Step {tel.step}[/cyan] [{tel.grounding_source}] {tel.provider} "
                 f"-> [bold]{action.type}[/bold] ({tel.latency_ms:.2f}ms, safety={tel.safety_decision})"
@@ -210,6 +220,7 @@ def run(
             confirm_callback=_confirm,
             on_step=_on_step,
         )
+        t0 = time.perf_counter()
         try:
             result = await loop.run(instruction)
         except HostClientError as exc:
@@ -217,6 +228,16 @@ def run(
             raise typer.Exit(code=1) from exc
         finally:
             await host.close()
+
+        if record_traces:
+            rec = TraceRecorder()
+            rec.record_run(
+                instruction,
+                result,
+                elapsed_ms=(time.perf_counter() - t0) * 1000.0,
+                step_actions=step_actions,
+            )
+            console.print(f"[dim]Trace saved -> {rec.path}[/dim]")
 
         if result.completed:
             console.print(f"[bold green]Completed:[/bold green] {result.final_summary}")
@@ -419,6 +440,11 @@ def listen(
     local_model: str = typer.Option(
         DEFAULT_LOCAL_MODEL, "--local-model", help="Local VLM model name."
     ),
+    record_traces: bool = typer.Option(
+        False,
+        "--record-traces",
+        help="Opt-in: append sanitized JSONL run traces under ~/.opendive/traces/.",
+    ),
 ) -> None:
     """Start live on-device voice listening with AX biasing and two-stage barge-in."""
 
@@ -482,3 +508,34 @@ def listen(
     except HostClientError as exc:
         console.print(f"[red]Host connection error:[/red] {exc}")
         raise typer.Exit(code=1) from exc
+
+
+@app.command()
+def traces(
+    path: Path | None = typer.Argument(
+        None,
+        help="Optional path to a specific JSONL trace file (defaults to latest under ~/.opendive/traces).",
+    ),
+) -> None:
+    """Summarize sanitized local run traces (completion, overrides, barge-ins, rejections)."""
+    target = path
+    if target is None:
+        files = sorted(DEFAULT_TRACES_DIR.glob("*/*.jsonl"))
+        if not files:
+            console.print(
+                f"[dim]No traces found under {DEFAULT_TRACES_DIR}. Run with --record-traces to capture.[/dim]"
+            )
+            return
+        target = files[-1]
+
+    stats = summarize_traces(target)
+    table = Table(title=f"OpenDive Trace Summary — {target.name}")
+    table.add_column("Metric", style="bold cyan")
+    table.add_column("Value", justify="right")
+    table.add_row("Total runs", str(stats["total_runs"]))
+    table.add_row("Completed", str(stats["completed"]))
+    table.add_row("Human overrides", str(stats["human_overrides"]))
+    table.add_row("Voice barge-ins", str(stats["voice_barge_ins"]))
+    table.add_row("Host rejections", str(stats["host_rejections"]))
+    table.add_row("Median elapsed (ms)", f"{stats['median_elapsed_ms']:.2f}")
+    console.print(table)

@@ -94,3 +94,32 @@ def test_verifier_reports_uncertain_on_visual_only_canvas_change() -> None:
     )
     assert res.outcome == "uncertain"
     assert res.visual_changed_tiles == 4
+
+
+async def test_agent_loop_runs_post_action_verification() -> None:
+    from opendive.host_client import MockHostClient
+    from opendive.loop import AgentLoop, LoopConfig
+
+    btn_before = AXElement(
+        id="btn_toggle",
+        role="AXCheckBox",
+        title="Grid Snap",
+        value="0",
+        frame=Rect(x=100, y=100, width=40, height=24),
+    )
+    host = MockHostClient(snapshot=_snap(elements=[btn_before]))
+
+    orig_click = host.click
+
+    async def _click_and_mutate(*args: object, **kwargs: object) -> dict[str, object]:
+        res = await orig_click(*args, **kwargs)  # type: ignore[arg-type]
+        host.snapshot = _snap(elements=[btn_before.model_copy(update={"value": "1"})])
+        return res
+
+    host.click = _click_and_mutate  # type: ignore[method-assign]
+    loop = AgentLoop(host, config=LoopConfig(mode="ax", dry_run=False))
+    result = await loop.run("click Grid Snap")
+    assert result.completed is True
+    assert len(result.steps) == 1
+    assert result.steps[0].verification_outcome == "verified"
+    assert result.steps[0].verification_evidence is not None

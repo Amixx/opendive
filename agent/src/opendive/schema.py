@@ -14,6 +14,30 @@ class Point(BaseModel):
     y: float
 
 
+class PointerSample(BaseModel):
+    """Single timestamped cursor sample from `opendive-host` 30 Hz ring buffer."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    x: float
+    y: float
+    timestamp_ms: int = Field(
+        validation_alias=AliasChoices("timestamp_ms", "timestampMs")
+    )
+
+
+class PointerHistory(BaseModel):
+    """Recent physical pointer trajectory and dwell time."""
+
+    model_config = ConfigDict(populate_by_name=True)
+
+    samples: list[PointerSample] = Field(default_factory=list)
+    current: Point
+    dwell_ms: int = Field(
+        default=0, validation_alias=AliasChoices("dwell_ms", "dwellMs")
+    )
+
+
 class Rect(BaseModel):
     """Axis-aligned bounding box in screen pixel coordinates."""
 
@@ -242,3 +266,7 @@ class StepTelemetry(BaseModel):
     action_type: str | None = None
     safety_decision: Literal["allow", "confirm", "block"] | None = None
     confidence: float | None = None
+    verification_outcome: (
+        Literal["verified", "unchanged", "uncertain", "not_applicable"] | None
+    ) = None
+    verification_evidence: str | None = None

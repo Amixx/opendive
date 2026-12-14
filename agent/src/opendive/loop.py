@@ -28,6 +28,7 @@ from opendive.schema import (
     WaitAction,
     action_point,
 )
+from opendive.verifier import OutcomeVerifier
 
 AgentMode = Literal["ax", "local", "remote", "hybrid", "auto"]
 ConfirmCallback = Callable[[Action, SafetyVerdict], bool | Awaitable[bool]]
@@ -49,6 +50,7 @@ class LoopConfig:
     check_voice_barge_in: bool = False
     barge_in_soft_pause_timeout_s: float = 0.35
     barge_in_poll_interval_s: float = 0.04
+    verify_actions: bool = True
 
 
 @dataclass
@@ -73,6 +75,7 @@ class AgentLoop:
         local_vlm: PlannerProvider | None = None,
         remote_vlm: PlannerProvider | None = None,
         safety_gate: SafetyGate | None = None,
+        verifier: OutcomeVerifier | None = None,
         config: LoopConfig | None = None,
         confirm_callback: ConfirmCallback | None = None,
         on_step: TelemetryCallback | None = None,
@@ -82,6 +85,7 @@ class AgentLoop:
         self.local_vlm = local_vlm
         self.remote_vlm = remote_vlm
         self.safety_gate = safety_gate or SafetyGate()
+        self.verifier = verifier or OutcomeVerifier()
         self.config = config or LoopConfig()
         self.confirm_callback = confirm_callback
         self.on_step = on_step
@@ -124,13 +128,12 @@ class AgentLoop:
         instruction: str,
         snapshot: AXSnapshot,
         history: list[Action],
-        step_index: int,
     ) -> tuple[PlanResult | None, bool, str | None]:
         """Return (plan_result, is_single_step_ax, abort_reason)."""
         mode = self.config.mode
 
-        # 1. System 1 AX-first path on step 1 for direct UI commands
-        if mode in ("ax", "hybrid", "auto") and step_index == 1:
+        # 1. System 1 AX-first path for unambiguous direct UI commands
+        if mode in ("ax", "hybrid", "auto"):
             ax_plan = self.ax_grounder.plan_direct_action(
                 instruction,
                 snapshot,
@@ -305,7 +308,7 @@ class AgentLoop:
 
             # 3. Plan next step (System 1 AX -> System 2 Local/Remote VLM)
             plan, is_single_step_ax, abort_reason = await self._plan_next(
-                instruction, snapshot, executed, step_idx
+                instruction, snapshot, executed
             )
             if plan is None:
                 return LoopResult(
@@ -433,6 +436,11 @@ class AgentLoop:
                         steps=steps,
                         actions_executed=executed,
                     )
+                if self.config.verify_actions:
+                    after_snapshot = await self.host.ax_snapshot()
+                    ver = self.verifier.verify(action, snapshot, after_snapshot)
+                    telemetry.verification_outcome = ver.outcome
+                    telemetry.verification_evidence = ver.evidence
             executed.append(action)
 
             # Single-step System 1 direct command completes after 1 execution
