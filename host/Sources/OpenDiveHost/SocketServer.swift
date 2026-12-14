@@ -26,6 +26,17 @@ public final class HostDispatcher: Sendable {
         self.inputController.setBargeInStateProvider { [voiceEngine] in
             voiceEngine.currentBargeInState()
         }
+        self.voiceEngine.setAbortHandler { [inputController] reason in
+            _ = inputController.bumpCancelGeneration(reason: reason)
+        }
+    }
+
+    private static func parseCommandGuard(_ params: [String: JSONValue]) -> CommandGuard {
+        CommandGuard(
+            commandId: params["commandId"]?.stringValue,
+            expectedCancelGeneration: params["expectedCancelGeneration"]?.uint64Value,
+            expectedBundleId: params["expectedBundleId"]?.stringValue
+        )
     }
 
     public func handleLine(_ lineData: Data) async -> RPCResponse {
@@ -89,7 +100,7 @@ public final class HostDispatcher: Sendable {
             guard let x = params["x"]?.doubleValue, let y = params["y"]?.doubleValue else {
                 return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required numeric params: x, y"))
             }
-            let ack = inputController.move(x: x, y: y)
+            let ack = inputController.move(x: x, y: y, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.click.rawValue:
@@ -97,7 +108,7 @@ public final class HostDispatcher: Sendable {
                 return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required numeric params: x, y"))
             }
             let button = MouseButtonType(rawValue: (params["button"]?.stringValue ?? "left").lowercased()) ?? .left
-            let ack = inputController.click(x: x, y: y, button: button)
+            let ack = inputController.click(x: x, y: y, button: button, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.doubleClick.rawValue:
@@ -105,7 +116,7 @@ public final class HostDispatcher: Sendable {
                 return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required numeric params: x, y"))
             }
             let button = MouseButtonType(rawValue: (params["button"]?.stringValue ?? "left").lowercased()) ?? .left
-            let ack = inputController.doubleClick(x: x, y: y, button: button)
+            let ack = inputController.doubleClick(x: x, y: y, button: button, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.typeText.rawValue:
@@ -113,7 +124,7 @@ public final class HostDispatcher: Sendable {
                 return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required string param: text"))
             }
             let intervalMs = params["intervalMs"]?.intValue ?? 8
-            let ack = inputController.typeText(text, intervalMs: intervalMs)
+            let ack = inputController.typeText(text, intervalMs: intervalMs, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.hotkey.rawValue:
@@ -131,7 +142,7 @@ public final class HostDispatcher: Sendable {
             guard !keys.isEmpty else {
                 return RPCResponse(id: request.id, error: RPCError(code: RPCError.invalidParamsCode, message: "Missing required param: keys (or key + modifiers)"))
             }
-            let ack = inputController.hotkey(keys: keys)
+            let ack = inputController.hotkey(keys: keys, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.scroll.rawValue:
@@ -141,7 +152,7 @@ public final class HostDispatcher: Sendable {
             let dx = params["dx"]?.doubleValue ?? 0
             let x = params["x"]?.doubleValue
             let y = params["y"]?.doubleValue
-            let ack = inputController.scroll(dx: dx, dy: dy, x: x, y: y)
+            let ack = inputController.scroll(dx: dx, dy: dy, x: x, y: y, guardContext: Self.parseCommandGuard(params))
             return .success(id: request.id, payload: ack)
 
         case RPCMethod.overlayDraw.rawValue:
@@ -266,6 +277,13 @@ public final class UnixSocketServer: @unchecked Sendable {
             let err = errno
             close(fd)
             throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EADDRINUSE)
+        }
+
+        guard chmod(socketPath, 0o600) == 0 else {
+            let err = errno
+            close(fd)
+            unlink(socketPath)
+            throw POSIXError(POSIXErrorCode(rawValue: err) ?? .EPERM)
         }
 
         guard listen(fd, 32) == 0 else {

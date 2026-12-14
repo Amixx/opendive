@@ -100,6 +100,7 @@ public final class VoiceEngine: @unchecked Sendable {
     private let stateLock = OSAllocatedUnfairLock(initialState: SharedState())
     private let vadSampleLock = OSAllocatedUnfairLock(initialState: [Float]())
     private let activeRequestLock = OSAllocatedUnfairLock<RecognitionRequestBox?>(initialState: nil)
+    private let abortHandlerLock = OSAllocatedUnfairLock<(@Sendable (String) -> Void)?>(initialState: nil)
     private let controlQueue = DispatchQueue(label: "opendive.voice-control", qos: .userInitiated)
 
     // Owned exclusively by controlQueue
@@ -198,6 +199,10 @@ public final class VoiceEngine: @unchecked Sendable {
 
     public func currentBargeInState() -> String {
         stateLock.withLock { $0.bargeInState.rawValue }
+    }
+
+    public func setAbortHandler(_ handler: (@Sendable (String) -> Void)?) {
+        abortHandlerLock.withLock { $0 = handler }
     }
 
     public func status() -> VoiceStatus {
@@ -492,14 +497,14 @@ public final class VoiceEngine: @unchecked Sendable {
                 let nowMs = Int64(Date().timeIntervalSince1970 * 1000.0)
                 let isStop = Self.matchesStopKeyword(transcript)
 
-                self.stateLock.withLock { state in
-                    guard state.activeTaskID == taskID else { return }
+                let didAbort = self.stateLock.withLock { state -> Bool in
+                    guard state.activeTaskID == taskID else { return false }
                     state.lastTranscriptMs = nowMs
                     if isStop {
                         state.bargeInState = .aborted
                         state.bargeInGeneration &+= 1
                         state.partialTranscript = transcript
-                        return
+                        return true
                     }
                     if isFinal {
                         let cleaned = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -511,6 +516,12 @@ public final class VoiceEngine: @unchecked Sendable {
                     } else {
                         state.partialTranscript = transcript
                     }
+                    return false
+                }
+
+                if didAbort {
+                    let handler = self.abortHandlerLock.withLock { $0 }
+                    handler?("voice_barge_in_aborted")
                 }
 
                 if isFinal {

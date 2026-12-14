@@ -344,7 +344,7 @@ func runBenchmarks() async -> BenchmarkReport {
     let voiceStatus = voiceEngine.status()
 
     return BenchmarkReport(
-        hostVersion: "0.2.0",
+        hostVersion: "0.3.0",
         macOSVersion: osVer,
         permissions: perms,
         axSnapshot: axResult,

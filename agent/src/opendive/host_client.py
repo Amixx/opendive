@@ -22,6 +22,22 @@ class HostClientError(RuntimeError):
         self.data = data
 
 
+def _with_guard(
+    params: dict[str, Any],
+    *,
+    command_id: str | None = None,
+    expected_cancel_generation: int | None = None,
+    expected_bundle_id: str | None = None,
+) -> dict[str, Any]:
+    if command_id is not None:
+        params["commandId"] = command_id
+    if expected_cancel_generation is not None:
+        params["expectedCancelGeneration"] = expected_cancel_generation
+    if expected_bundle_id is not None:
+        params["expectedBundleId"] = expected_bundle_id
+    return params
+
+
 class HostClient(ABC):
     """Abstract interface matching the `opendive-host` JSON-RPC protocol."""
 
@@ -43,20 +59,57 @@ class HostClient(ABC):
 
     @abstractmethod
     async def click(
-        self, x: float, y: float, button: str = "left"
+        self,
+        x: float,
+        y: float,
+        button: str = "left",
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
     ) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def double_click(self, x: float, y: float) -> dict[str, Any]: ...
+    async def double_click(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def move(self, x: float, y: float) -> dict[str, Any]: ...
+    async def move(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def type_text(self, text: str) -> dict[str, Any]: ...
+    async def type_text(
+        self,
+        text: str,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]: ...
 
     @abstractmethod
-    async def hotkey(self, keys: list[str]) -> dict[str, Any]: ...
+    async def hotkey(
+        self,
+        keys: list[str],
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]: ...
 
     @abstractmethod
     async def scroll(
@@ -65,6 +118,10 @@ class HostClient(ABC):
         y: float,
         dx: float = 0.0,
         dy: float = 0.0,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
     ) -> dict[str, Any]: ...
 
     @abstractmethod
@@ -224,20 +281,99 @@ class UnixSocketHostClient(HostClient):
         res = await self.call("capture_frame", params)
         return FrameCapture.model_validate(res)
 
-    async def click(self, x: float, y: float, button: str = "left") -> dict[str, Any]:
-        return await self.call("click", {"x": x, "y": y, "button": button})
+    async def click(
+        self,
+        x: float,
+        y: float,
+        button: str = "left",
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.call(
+            "click",
+            _with_guard(
+                {"x": x, "y": y, "button": button},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def double_click(self, x: float, y: float) -> dict[str, Any]:
-        return await self.call("double_click", {"x": x, "y": y})
+    async def double_click(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.call(
+            "double_click",
+            _with_guard(
+                {"x": x, "y": y},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def move(self, x: float, y: float) -> dict[str, Any]:
-        return await self.call("move", {"x": x, "y": y})
+    async def move(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.call(
+            "move",
+            _with_guard(
+                {"x": x, "y": y},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def type_text(self, text: str) -> dict[str, Any]:
-        return await self.call("type_text", {"text": text})
+    async def type_text(
+        self,
+        text: str,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.call(
+            "type_text",
+            _with_guard(
+                {"text": text},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def hotkey(self, keys: list[str]) -> dict[str, Any]:
-        return await self.call("hotkey", {"keys": keys})
+    async def hotkey(
+        self,
+        keys: list[str],
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return await self.call(
+            "hotkey",
+            _with_guard(
+                {"keys": keys},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
     async def scroll(
         self,
@@ -245,8 +381,20 @@ class UnixSocketHostClient(HostClient):
         y: float,
         dx: float = 0.0,
         dy: float = 0.0,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
     ) -> dict[str, Any]:
-        return await self.call("scroll", {"x": x, "y": y, "dx": dx, "dy": dy})
+        return await self.call(
+            "scroll",
+            _with_guard(
+                {"x": x, "y": y, "dx": dx, "dy": dy},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
     async def overlay_draw(
         self,
@@ -387,20 +535,99 @@ class MockHostClient(HostClient):
             return self.frame.model_copy(update={"crop_rect": crop_rect})
         return self.frame
 
-    async def click(self, x: float, y: float, button: str = "left") -> dict[str, Any]:
-        return self._record("click", {"x": x, "y": y, "button": button})
+    async def click(
+        self,
+        x: float,
+        y: float,
+        button: str = "left",
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._record(
+            "click",
+            _with_guard(
+                {"x": x, "y": y, "button": button},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def double_click(self, x: float, y: float) -> dict[str, Any]:
-        return self._record("double_click", {"x": x, "y": y})
+    async def double_click(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._record(
+            "double_click",
+            _with_guard(
+                {"x": x, "y": y},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def move(self, x: float, y: float) -> dict[str, Any]:
-        return self._record("move", {"x": x, "y": y})
+    async def move(
+        self,
+        x: float,
+        y: float,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._record(
+            "move",
+            _with_guard(
+                {"x": x, "y": y},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def type_text(self, text: str) -> dict[str, Any]:
-        return self._record("type_text", {"text": text})
+    async def type_text(
+        self,
+        text: str,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._record(
+            "type_text",
+            _with_guard(
+                {"text": text},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
-    async def hotkey(self, keys: list[str]) -> dict[str, Any]:
-        return self._record("hotkey", {"keys": keys})
+    async def hotkey(
+        self,
+        keys: list[str],
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, Any]:
+        return self._record(
+            "hotkey",
+            _with_guard(
+                {"keys": keys},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
     async def scroll(
         self,
@@ -408,8 +635,20 @@ class MockHostClient(HostClient):
         y: float,
         dx: float = 0.0,
         dy: float = 0.0,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
     ) -> dict[str, Any]:
-        return self._record("scroll", {"x": x, "y": y, "dx": dx, "dy": dy})
+        return self._record(
+            "scroll",
+            _with_guard(
+                {"x": x, "y": y, "dx": dx, "dy": dy},
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            ),
+        )
 
     async def overlay_draw(
         self,

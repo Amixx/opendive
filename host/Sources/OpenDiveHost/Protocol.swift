@@ -68,6 +68,14 @@ public enum JSONValue: Sendable, Codable, Equatable {
         }
     }
 
+    public var uint64Value: UInt64? {
+        switch self {
+        case .int(let value): return value >= 0 ? UInt64(value) : nil
+        case .double(let value): return value >= 0 ? UInt64(value) : nil
+        default: return nil
+        }
+    }
+
     public var doubleValue: Double? {
         switch self {
         case .double(let value): return value
@@ -228,7 +236,7 @@ public struct PingResult: Sendable, Codable {
     public let hostVersion: String
     public let timestamp: Double
 
-    public init(status: String = "ok", hostVersion: String = "0.2.0", timestamp: Double = Date().timeIntervalSince1970) {
+    public init(status: String = "ok", hostVersion: String = "0.3.0", timestamp: Double = Date().timeIntervalSince1970) {
         self.status = status
         self.hostVersion = hostVersion
         self.timestamp = timestamp
@@ -257,13 +265,42 @@ public struct PermissionsStatus: Sendable, Codable {
     }
 }
 
+public struct CommandGuard: Sendable, Codable, Equatable {
+    public let commandId: String?
+    public let expectedCancelGeneration: UInt64?
+    public let expectedBundleId: String?
+
+    public init(
+        commandId: String? = nil,
+        expectedCancelGeneration: UInt64? = nil,
+        expectedBundleId: String? = nil
+    ) {
+        self.commandId = commandId
+        self.expectedCancelGeneration = expectedCancelGeneration
+        self.expectedBundleId = expectedBundleId
+    }
+}
+
 public struct ActionAck: Sendable, Codable {
     public let ok: Bool
+    public let status: String
+    public let commandId: String?
+    public let cancelGeneration: UInt64
     public let elapsedMs: Double
     public let detail: String?
 
-    public init(ok: Bool = true, elapsedMs: Double, detail: String? = nil) {
+    public init(
+        ok: Bool = true,
+        status: String? = nil,
+        commandId: String? = nil,
+        cancelGeneration: UInt64 = 0,
+        elapsedMs: Double,
+        detail: String? = nil
+    ) {
         self.ok = ok
+        self.status = status ?? (ok ? "dispatched" : "error")
+        self.commandId = commandId
+        self.cancelGeneration = cancelGeneration
         self.elapsedMs = elapsedMs
         self.detail = detail
     }

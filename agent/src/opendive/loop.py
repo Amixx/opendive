@@ -86,11 +86,13 @@ class AgentLoop:
         self.confirm_callback = confirm_callback
         self.on_step = on_step
 
-    async def _is_overridden(self) -> tuple[bool, str | None]:
+    async def _override_snapshot(self) -> tuple[bool, str | None, int | None]:
         status = await self.host.override_status()
         overridden = bool(status.get("overridden", False))
         reason = status.get("reason")
-        return overridden, str(reason) if reason else None
+        gen_raw = status.get("cancelGeneration")
+        gen = int(gen_raw) if isinstance(gen_raw, int) else None
+        return overridden, str(reason) if reason else None, gen
 
     async def _check_voice_barge_in(self) -> str | None:
         """Honor two-stage voice barge-in: soft-pause on VAD onset, abort on stop keyword."""
@@ -215,23 +217,64 @@ class AgentLoop:
             duration_ms=self.config.highlight_duration_ms,
         )
 
-    async def _execute_action(self, action: Action) -> dict[str, object]:
+    async def _execute_action(
+        self,
+        action: Action,
+        *,
+        command_id: str | None = None,
+        expected_cancel_generation: int | None = None,
+        expected_bundle_id: str | None = None,
+    ) -> dict[str, object]:
         if isinstance(action, ClickAction):
-            return await self.host.click(action.x, action.y, button=action.button)
+            return await self.host.click(
+                action.x,
+                action.y,
+                button=action.button,
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            )
         if isinstance(action, DoubleClickAction):
-            return await self.host.double_click(action.x, action.y)
+            return await self.host.double_click(
+                action.x,
+                action.y,
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            )
         if isinstance(action, TypeTextAction):
-            res = await self.host.type_text(action.text)
+            res = await self.host.type_text(
+                action.text,
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            )
             if res.get("ok") is False:
                 return res
             if action.submit:
-                return await self.host.hotkey(["return"])
+                return await self.host.hotkey(
+                    ["return"],
+                    command_id=command_id,
+                    expected_cancel_generation=expected_cancel_generation,
+                    expected_bundle_id=expected_bundle_id,
+                )
             return res
         if isinstance(action, HotkeyAction):
-            return await self.host.hotkey(action.keys)
+            return await self.host.hotkey(
+                action.keys,
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
+            )
         if isinstance(action, ScrollAction):
             return await self.host.scroll(
-                action.x, action.y, dx=action.dx, dy=action.dy
+                action.x,
+                action.y,
+                dx=action.dx,
+                dy=action.dy,
+                command_id=command_id,
+                expected_cancel_generation=expected_cancel_generation,
+                expected_bundle_id=expected_bundle_id,
             )
         if isinstance(action, CircleAction):
             # Circle overlay was already drawn; no input event needed
@@ -246,8 +289,8 @@ class AgentLoop:
         executed: list[Action] = []
 
         for step_idx in range(1, self.config.max_steps + 1):
-            # 1. Physical mouse override check before every step
-            overridden, reason = await self._is_overridden()
+            # 1. Physical mouse override check + capture cancelGeneration before every step
+            overridden, reason, step_cancel_gen = await self._override_snapshot()
             if overridden:
                 await self.host.overlay_clear()
                 return LoopResult(
@@ -341,12 +384,24 @@ class AgentLoop:
             await self._draw_overlay_for_action(action, snapshot, color=color)
 
             # 7. Final override + two-stage voice barge-in check immediately before execution
-            overridden, reason = await self._is_overridden()
+            overridden, reason, latest_cancel_gen = await self._override_snapshot()
             if overridden:
                 await self.host.overlay_clear()
                 return LoopResult(
                     completed=False,
                     aborted_reason=f"human_override:{reason or 'physical_mouse_moved'}",
+                    steps=steps,
+                    actions_executed=executed,
+                )
+            if (
+                step_cancel_gen is not None
+                and latest_cancel_gen is not None
+                and latest_cancel_gen != step_cancel_gen
+            ):
+                await self.host.overlay_clear()
+                return LoopResult(
+                    completed=False,
+                    aborted_reason="host_rejected:stale_generation",
                     steps=steps,
                     actions_executed=executed,
                 )
@@ -361,9 +416,14 @@ class AgentLoop:
                     actions_executed=executed,
                 )
 
-            # 8. Execute action unless dry_run; verify host acknowledgement (`ok != False`)
+            # 8. Execute action unless dry_run; bind Swift-authoritative command guard
             if not self.config.dry_run:
-                ack = await self._execute_action(action)
+                ack = await self._execute_action(
+                    action,
+                    command_id=f"step-{step_idx}",
+                    expected_cancel_generation=step_cancel_gen,
+                    expected_bundle_id=snapshot.bundle_id,
+                )
                 if ack.get("ok") is False:
                     detail = str(ack.get("detail") or "rejected")
                     await self.host.overlay_clear()
